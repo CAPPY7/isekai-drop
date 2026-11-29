@@ -31,17 +31,17 @@
 ## Phase 3 - Secure pairing and direct transfer (same network first)
 - [x] Per-install identity (ECDSA P-256 + self-signed cert), key in secure storage (fallback noted)
 - [x] Discovery (UDP multicast/broadcast) + typed IP/port fallback
-- [ ] QR pairing - NOT included: needs a camera/QR library; owner must approve one
+- [x] QR pairing - not in Phase 3; done in Phase 4 (mobile_scanner, owner decision)
 - [x] Pairing by 16-digit verification code with approval on both devices
 - [x] Mutual TLS 1.3 sessions, peer key pinned by fingerprint; unknown/revoked keys fail TLS
 - [x] Identity change detected -> blocked until revoke + pair again
 - [x] Chunked streaming, temp .part files, SHA-256 verify before finalising, safe names, no overwrite
 - [x] Recipient approval for every incoming transfer; unknown devices cannot send
-- [x] Real engine on Home, Connect, Send, Sending/Receiving, Trusted Devices (History still DEMO)
+- [x] Real engine on Home, Connect, Send, Sending/Receiving, Trusted Devices (History was still DEMO; real since Phase 6)
 - [x] Measured speed only
 - [x] Tests: pairing, hashing, path traversal, tampered chunk, unknown device, revoke, identity change
 - [x] Loopback benchmark on the build computer recorded (CHANGELOG.md)
-- [ ] Owner tests on two real devices
+- [ ] Owner tests on two real devices (NOT TESTED; see docs/DEVICE_TEST_CHECKLIST.md)
 
 ## Phase 4 - No router: Android <-> Windows and Android <-> macOS
 - [x] Owner chose connection options A + B + C (docs/CONNECTION_OPTIONS.md)
@@ -54,7 +54,7 @@
 - [x] Diagnostics screen: method, link speed (Android/Windows), last error
 - [x] Loopback tests: folders, hostile paths, pause/resume, queue, QR
 - [x] Manual test plan: docs/TEST_PLAN_PHASE4.md
-- [ ] Owner runs the manual test plan and records numbers
+- [ ] Owner runs the manual test plan and records numbers (NOT TESTED)
 
 ## Phase 5 - iPhone/iPad interoperability and platform fallbacks
 - [x] Apple rules researched with real sources: docs/IOS_NOTES.md
@@ -62,7 +62,7 @@
 - [x] iOS: UDP discovery off (needs Apple multicast entitlement), IP/QR fallback, Files app (Documents), share sheet, foreground-only note
 - [x] Linux build runs headless under xvfb; keyring + no-keyring fallback; XDG-folder fallback
 - [ ] iOS runtime on a real iPhone: NOT TESTED (no Mac/iPhone; owner declined paid program, no signing by us)
-- [ ] iOS signing: owner decision = NO App Store, NO paid program (2026-10-16)
+- [ ] iOS signing: NOT DONE by owner decision (NO App Store, NO paid program, 2026-10-16)
 
 ## Phase 6 - Trusted devices, history, queues, integrity, resume
 - [x] Trusted devices: Verified / Trusted / Unknown / Identity changed / Revoked; rename, Check code (re-verify), revoke, remove (all destructive actions ask)
@@ -81,8 +81,8 @@
 - [x] docs/ACCEPTANCE.md (7 PASS automated/box, 0 FAIL, 4 NOT TESTED)
 - [x] RELEASE_NOTES.md draft, THIRD_PARTY_NOTICES regenerated (77 packages), README limits + friends/family steps
 - [x] Release-signing workflow prepared (manual only, secrets not set): docs/RELEASE_SIGNING.md
-- [ ] Owner runs the benchmark (docs/BENCHMARK_STEPS.md) -> measured results table
-- [ ] Owner picks a signing option and adds secrets
+- [ ] Owner runs the benchmark (docs/BENCHMARK_STEPS.md) -> measured results table (NOT TESTED)
+- [x] Owner picks a signing option and adds secrets (done in 0.11.1, Phase 7m)
 
 ## Phase 7b - Audit fixes before the release key (0.7.1)
 - [x] Audit #3-#9 fixed, one commit + test each (docs/AUDIT.md)
@@ -92,7 +92,7 @@
 - [x] Audit #10-#16, #18 fixed or improved, plus #19 (hang) found and fixed; tests for each
 - [x] Measured loopback speed and memory before/after (docs/AUDIT.md #10, #18)
 - [x] Release key created by the owner
-- [ ] Release workflow run (draft only): NOT run yet (an earlier tick here was wrong; CI was blocked, see CHANGELOG.md)
+- [ ] Release workflow run (`android-release.yml`, draft only): NOT DONE - never run (an earlier tick here was wrong; CI was blocked, see CHANGELOG.md). Main builds are release-signed since 0.11.1.
 - [ ] Phone measurements (speed, memory, UI smoothness) NOT TESTED
 
 ## Phase 7d - Real-device connection fixes (0.8.1)
@@ -169,15 +169,15 @@ Owner on 0.10.1: plain TCP 6.9, TLS 7.1/8.8 MB/s; disk/hash 121-312 MB/s -> netw
 - [x] Tests: onboarding, empty states, Send steps, 200% text at 320 dp, TalkBack labels, contrast, transfer/finished/error views
 - [x] Windows Wi-Fi link + Ethernet + adapter power saving / roaming in Diagnostics and the Speed test
 - [x] Auto (fastest) route from measured per-device speeds; route shown on the transfer
-- [ ] "Always allow this device" on the receive prompt (engine change)
-- [ ] Open / Show in folder on Android (native intent + FileProvider)
+- [x] "Always allow this device" on the receive prompt (done in 0.12.0, D3)
+- [x] Open / Show in folder on Android (done in 0.12.0, D4)
 - [ ] Owner Speed test Windows -> Android with the new link line (NOT TESTED)
 
 ## Phase 7m - Release signing (0.11.1)
 - [x] New release key (owner approved; old backup lost), 4 repo secrets set
 - [x] android.yml: release key when secrets exist, dev key fallback with a warning, fingerprint check
 - [x] Docs: README, AUDIT #35, BUILD_AND_INSTALL, RELEASE_SIGNING, PRIVACY, RELEASE_NOTES
-- [ ] Owner saved the key backup (then the build-box copy is deleted)
+- [ ] Owner saved the key backup (NOT DONE: the build-box copy /workspace/isekai-drop-keybackup/ is kept until the owner confirms)
 - [ ] One-time uninstall + reinstall on the owner's phones (NOT TESTED)
 
 ## Phase 7n - macOS disk image on latest-build
@@ -191,7 +191,7 @@ Owner on 0.10.1: plain TCP 6.9, TLS 7.1/8.8 MB/s; disk/hash 121-312 MB/s -> netw
 - [x] Unique subject per device; old identities renewed on first start (same device id), note on Home
 - [x] Forget and pair again (sender), Needs pairing again card (receiver), replaces-pairing warning on the prompt
 - [ ] Owner: update all devices, pair again, phone <-> phone send (NOT TESTED)
-- [ ] Speed items from the owner's Windows Speed test (netsh parse localized, direct link Windows <-> Android, faster hashing)
+- [ ] Speed items from the owner's Windows Speed test (netsh parse localized, direct link Windows <-> Android, faster hashing) (OPEN, waits for the owner's Speed test results)
 
 ## Phase A (0.11.2) - security and safety (plan 0.11.1 -> 0.12.0)
 - [x] A1 Android backup off (backup_rules + data_extraction_rules); no new key when the key store throws (retry once after 2 s, IdentityUnreadable screen); damaged fallback guarded
@@ -233,10 +233,20 @@ Owner on 0.10.1: plain TCP 6.9, TLS 7.1/8.8 MB/s; disk/hash 121-312 MB/s -> netw
 - [x] E2 Hindi/Kannada screens were added in 0.12.1 and REMOVED in 0.12.2 at the owner's request (E2r): the app is English only
 - [x] E3 Settings > About: version + build, key, latest-build link, how to update, Licences
 - [ ] On real devices (owner): text between devices, Open link, About (NOT TESTED)
-- [ ] Next: Phase F - only after the owner says "next"
+- [x] Phase F started after the owner said "next"
 
-## Phase 8 - Fix security, compatibility, performance, usability
-- [ ] Security tests for all acceptance tests
-- [x] Real release key (never committed): new key in 0.11.1 (old backup lost), CI signs main builds when the 4 secrets exist (Phase 7m).
+## Phase F (0.12.2) - docs clean-up (+ E2r: English only)
+- [x] E2r Hindi/Kannada and the Language setting removed (owner's request); settings schema 5 drops the saved language
+- [x] F1 README status line = current version; limits table and quick guide updated
+- [x] F2 ARCHITECTURE: real engine and storage, no "DEMO" history
+- [x] F3 PROTOCOL: built features instead of "Not yet"; text messages, confirm-before-send (C2), cooldown and blocked devices (A3)
+- [x] F4 AGENTS.md split into DECISIONS.md (rules) and CHANGELOG.md (per-phase notes)
+- [x] F5 ACCEPTANCE re-run and re-dated (7 PASS automated/box, 0 FAIL, 4 NOT TESTED); 1 GiB memory growth recorded as AUDIT #68 (OPEN)
+- [x] F6 THIRD_PARTY_NOTICES regenerated (77 packages), all licences re-checked
+- [x] F7 ROADMAP: old "Phase 8" merged here, done items ticked
+- [x] Security tests for the acceptance tests (was Phase 8): ACCEPTANCE #1-#4 have automated tests (unknown, cooldown/blocked, identity change, revoke, tamper)
+- [x] Real release key (was Phase 8): since 0.11.1, never committed, CI signs main builds
+- [ ] Acceptance on devices: packet capture (#4), phone memory (#5, AUDIT #68), no-internet hotspot (#8), platform limits (#9), UI smoothness (#10), LocalSend comparison (#11) (NOT TESTED)
+- [ ] Owner fills in docs/DEVICE_TEST_CHECKLIST.md (NOT TESTED)
 
 Note: the owner's phase prompts set the numbering. Spec phases 2-7 moved one step later because the owner made Phase 2 the UI phase.
