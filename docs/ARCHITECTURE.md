@@ -1,4 +1,4 @@
-# Architecture (plan for all phases)
+# Architecture (as built, 0.12.2)
 
 Plain words: the app has two halves. The **UI** (what you see and tap) and the
 **transfer engine** (the part that finds devices and moves files safely). They
@@ -12,27 +12,27 @@ half can be improved without breaking the other.
  History, Settings                                          + small native add-ons
 ```
 
-Phase 3: the real engine lives in `lib/engine/core/`; the wire protocol is in `docs/PROTOCOL.md`. Transfer History is still DEMO data.
+The engine lives in `lib/engine/core/` (engine.dart, identity, trust/blocked/history stores, frames, jobs, resume...), with platform glue in `lib/engine/platform_engine.dart` and small native add-ons (Kotlin on Android, Swift on Apple). The wire protocol is in `docs/PROTOCOL.md`. Everything shown in the app is real data; there is no demo engine any more.
 
 ## Engine modules
 | Module | Job |
 |---|---|
 | Discovery | Find nearby Isekai Drop devices on the same local network (multicast / mDNS, a way for devices to announce themselves locally). Manual fallback: QR code or typed IP address. |
-| Pairing / identity | Each install makes its own key pair (a private secret + a public "ID card"). Pairing = scan QR or compare a short code, then you approve. |
+| Pairing / identity | Each install makes its own key pair (a private secret + a public "ID card"). Pairing is one tap: the other device asks "Accept NAME?". Comparing the 16-digit code or scanning the QR code is optional but proves there is nobody in the middle (the device is then "Verified"). Declined devices wait 60 s before asking again; blocked devices are refused without a question. |
 | Secure session | Every connection uses TLS 1.3 (the lock used by websites) with both sides proving their key ("mutual authentication"). The other device's key must match the saved one ("pinning"), never just its name or IP. |
 | Chunked streaming | Files are read and sent in pieces (for example 1-4 MB), never fully loaded into memory. |
 | Integrity check | A SHA-256 hash (a file fingerprint) is checked before a received file is kept. |
 | Resume | Remember confirmed pieces so an interrupted transfer can continue. |
 | Queue | Several transfers in order; pause and cancel. |
-| History | Local list of transfers (status, size, time). No file contents. |
-| Settings | Theme, device name, receive rules, connection preferences. |
+| History | Local list of transfers (status, size, time; file names only if allowed in Settings). No file contents, never the text of a sent text. |
+| Settings | Theme, device name, receive rules, connection preferences, About. |
 | Diagnostics | Measured speed and connection info, with no file names or personal data. |
 
 ## Security design (from the specification)
 1. One cryptographic identity per install. Private key in the platform's secure
    storage (Android Keystore, Apple Keychain, Windows DPAPI/Credential Locker,
    Linux Secret Service where available).
-2. New devices are paired only by QR or verification code **and** your approval.
+2. New devices are paired only with your approval (one tap). The QR code or the 16-digit code check is optional and makes the device "Verified"; auto-receive works only for Verified devices.
 3. Every session is authenticated, including saved devices.
 4. Unknown devices are rejected. If a known device's key changes, the app
    blocks and asks you to verify again. Trusted devices can be revoked.
@@ -44,9 +44,17 @@ Phase 3: the real engine lives in `lib/engine/core/`; the wire protocol is in `d
 9. Every point above must also get a test. We never call the app "perfectly secure".
 
 ## Data
-Local database with a version number and migrations. Every record has a
-unique ID, `created_at` and `updated_at`. Settings and trusted devices survive
-updates. Deleting or revoking always asks first.
+No database: small JSON files in the app's support folder, each with a
+`schema_version` and step-by-step migrations, written atomically (temp file,
+then rename): `trusted_devices.json`, `blocked_devices.json`, `history.json`,
+`pending_sends.json` (interrupted sends), `benchmarks.json`. Exception:
+`route_stats.json` (a small cache of measured route speeds) has no schema
+version and is simply rewritten; losing it only means measuring again.
+Settings use `shared_preferences` (settings schema 5). Resume data for
+incoming transfers is kept next to the partial files (`.isekai-resume`).
+The private key is in secure storage (fallback `identity_fallback.json`,
+mode 600, when secure storage is missing). All of it survives app updates.
+Deleting or revoking always asks first.
 
 ## Per-platform table
 "confirmed from docs" = official documentation says so. "needs testing" = we
@@ -66,9 +74,8 @@ must prove it on a real device.
 ## Risks and open questions
 1. iPhone ↔ non-Apple devices without a router realistically needs a hotspot
    (iPhone Personal Hotspot, or Android/Windows hotspot). Needs testing.
-2. Real speed on each connection type is unknown until measured (Phase 6).
+2. Real speed on each connection type is known only where measured (docs/SPEED.md); most device pairs are not measured yet.
 3. iPhone installs need Apple signing; see BUILD_AND_INSTALL.md (your choice later).
-4. Which Dart/Flutter plugins we use for secure storage and pickers will be
-   chosen in Phase 2, licence-checked (permissive only), and listed in
+4. All packages are licence-checked (permissive only) and listed in
    THIRD_PARTY_NOTICES.md.
-5. Android Wi-Fi Direct behaviour differs between phone makers. Needs testing.
+5. Fast direct (Android Wi-Fi Direct / local-only hotspot) behaves differently between phone makers. Needs testing.
