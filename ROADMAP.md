@@ -244,6 +244,7 @@ Owner on 0.10.1: plain TCP 6.9, TLS 7.1/8.8 MB/s; disk/hash 121-312 MB/s -> netw
 - [x] F5 ACCEPTANCE re-run and re-dated (7 PASS automated/box, 0 FAIL, 4 NOT TESTED); 1 GiB memory growth recorded as AUDIT #68 (OPEN)
 - [x] F6 THIRD_PARTY_NOTICES regenerated (77 packages), all licences re-checked
 - [x] F7 ROADMAP: old "Phase 8" merged here, done items ticked
+- [x] F8 docs/DEVICE_TEST_CHECKLIST.md (2 Android phones + 1 Windows PC, 15 rows, all NOT TESTED until the owner fills it in)
 - [x] Security tests for the acceptance tests (was Phase 8): ACCEPTANCE #1-#4 have automated tests (unknown, cooldown/blocked, identity change, revoke, tamper)
 - [x] Real release key (was Phase 8): since 0.11.1, never committed, CI signs main builds
 - [ ] Acceptance on devices: packet capture (#4), phone memory (#5, AUDIT #68), no-internet hotspot (#8), platform limits (#9), UI smoothness (#10), LocalSend comparison (#11) (NOT TESTED)
