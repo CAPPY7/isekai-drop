@@ -1,4 +1,4 @@
-// Real-network e2e client (see AGENTS.md, "Network-namespace e2e").
+// Real-network e2e client (see CHANGELOG.md, "Real e2e on the box").
 // Skipped unless E2E_CLIENT=1. Uses "Search this network" to find the
 // peer from e2e_peer_test.dart on another network stack, pairs with it
 // by address, sends a file, then waits for the peer's file back.

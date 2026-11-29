@@ -40,7 +40,7 @@
 - [x] Real engine on Home, Connect, Send, Sending/Receiving, Trusted Devices (History still DEMO)
 - [x] Measured speed only
 - [x] Tests: pairing, hashing, path traversal, tampered chunk, unknown device, revoke, identity change
-- [x] Loopback benchmark on the build computer recorded (AGENTS.md)
+- [x] Loopback benchmark on the build computer recorded (CHANGELOG.md)
 - [ ] Owner tests on two real devices
 
 ## Phase 4 - No router: Android <-> Windows and Android <-> macOS
@@ -92,7 +92,7 @@
 - [x] Audit #10-#16, #18 fixed or improved, plus #19 (hang) found and fixed; tests for each
 - [x] Measured loopback speed and memory before/after (docs/AUDIT.md #10, #18)
 - [x] Release key created by the owner
-- [ ] Release workflow run (draft only): NOT run yet (an earlier tick here was wrong; CI was blocked, see AGENTS.md)
+- [ ] Release workflow run (draft only): NOT run yet (an earlier tick here was wrong; CI was blocked, see CHANGELOG.md)
 - [ ] Phone measurements (speed, memory, UI smoothness) NOT TESTED
 
 ## Phase 7d - Real-device connection fixes (0.8.1)

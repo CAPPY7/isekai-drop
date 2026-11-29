@@ -1,5 +1,5 @@
-// Real end-to-end peer for the Android emulator test (see AGENTS.md,
-// "Emulator e2e"). Skipped unless E2E_PEER=1. Runs a real engine on
+// Real end-to-end peer for the Android emulator test (see CHANGELOG.md,
+// "Real e2e on the box"). Skipped unless E2E_PEER=1. Runs a real engine on
 // 0.0.0.0:47820 (the emulator reaches it as 10.0.2.2:47820), approves
 // pairing and incoming files, then sends one file back to the phone via
 // `adb forward tcp:$E2E_SEND_PORT tcp:47820` (or to
