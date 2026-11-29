@@ -3,19 +3,18 @@
 A free, private app for sending files **directly** between your own devices
 (and friends' and family's). No cloud upload, no accounts, no ads.
 
-**Status: Phase 7 (test builds, not a public release).** Encrypted direct transfers, QR/code pairing, folders, pause/resume, resume after interruption, trusted-device management, real history and a benchmark log. Nothing has been benchmarked against LocalSend yet (see docs/BENCHMARK_PLAN.md). Device testing so far is limited: see docs/ACCEPTANCE.md and docs/AUDIT.md.
+**Status: 0.12.2 test build (not a public release).** Encrypted direct transfers on the same Wi-Fi or hotspot, one-tap pairing (optional 16-digit code or QR check), files and folders, pause/resume, resume after an interruption, trusted and blocked devices, real history, a benchmark log, text/link sending (since 0.12.1), Android share sheet and background transfers with a notification (since 0.12.0), Settings > About. English only. Most of this is checked only by automatic tests on the build computer; see docs/DEVICE_TEST_CHECKLIST.md, docs/ACCEPTANCE.md and docs/AUDIT.md. Nothing has been benchmarked against LocalSend yet (docs/BENCHMARK_PLAN.md).
 
 ## What works where (honest limits)
 | Platform | Install | Finds others | Others find it | Limits |
 |---|---|---|---|---|
-| Android 8+ | APK from the release (test key) | UDP + Bonjour | yes | Use the phone's normal hotspot when there is no router (Connect > No Wi-Fi router?). Android 9 and older save to the app's own folder (audit #6). 0.12.0: a notification (foreground service) keeps a transfer going when you switch apps, with a Cancel button; closing the app (swipe away) still stops it. Background running on real phones NOT TESTED. Share > Isekai Drop from other apps (0.12.0). |
-| iPhone / iPad | UNSIGNED .ipa, sideloaded with **your own** Apple ID (AltStore/Sideloadly). Free Apple ID = 7-day expiry, 3 devices. NOT TESTED | Bonjour only | yes (Bonjour) | Must allow Local Network. **Foreground only**: transfers stop in the background. Windows/Linux PCs don't appear: scan their QR code or type their address. No folder picking. |
+| Android 8+ | APK from latest-build (signed with the owner's release key) | UDP + Bonjour | yes | Use the phone's normal hotspot when there is no router (Connect > No Wi-Fi router?). Android 10+ saves straight into Downloads/Isekai Drop; Android 9 and older copy there at the end. A notification keeps a transfer going when you switch apps (Cancel button); swiping the app away still stops it. Share > Isekai Drop from other apps. Background running, share sheet and Open on real phones: NOT TESTED. |
+| iPhone / iPad | UNSIGNED .ipa, sideloaded with **your own** Apple ID (AltStore/Sideloadly). Free Apple ID = 7-day expiry, 3 devices. NOT TESTED | Bonjour only | yes (Bonjour) | Must allow Local Network. **Foreground only**: transfers stop in the background. Windows/Linux PCs don't appear: scan their QR code or type their address. No folder picking. Received text has Copy but no Open link. |
 | Windows 10/11 | `isekai-drop-windows-setup.exe` on latest-build (unsigned) | UDP + Bonjour (browse) | UDP only | SmartScreen warns (More info > Run anyway); Smart App Control (if On) blocks it, see docs/WINDOWS_INSTALL.md. Allow it in the firewall prompt. iPhones can't find it automatically. |
 | macOS 12+ (Apple Silicon including M5, and Intel) | `isekai-drop-macos.dmg` on latest-build (ad-hoc signed, not notarized) | UDP + Bonjour | yes | First open: right-click > Open, or System Settings > Privacy & Security > Open Anyway. See docs/MAC_INSTALL.md. Local Network permission on macOS 15+. NOT TESTED on a Mac. |
 | Linux x64 | tar.gz from Actions | UDP + Bonjour (browse) | UDP only | Needs GTK 3 and libsecret. Without an unlocked keyring the device key is stored in a private file (mode 600) instead. Open TCP 47820 and UDP 47821 in the firewall. Tested only headless on the build box. |
 
-0.11.0: simpler screens (3-step Send, QR first on Connect, short Settings, a first-start intro) and an **Auto (fastest)** route choice; see RELEASE_NOTES.md.
-0.11.1: APKs are now signed with the owner's release key: **uninstall the old app once**, then install (see "Security note" below).
+What changed in each version: RELEASE_NOTES.md. Coming from 0.11.0 or older on Android? **Uninstall the old app once** (it used the old dev key), then install (see "Security note" below).
 
 Speed: no speed is promised. Shown speeds are measured live. Real results depend on your devices and Wi-Fi.
 
@@ -25,8 +24,8 @@ The repo is **public**: send them the link
 account needed), or send them the file yourself through any messenger or
 cloud drive. They install it as in "Install on Android" from step 3 (Windows or Mac:
 see "Other platforms").
-Tell them: the app is a test version signed with a test key. Pairing is one tap: they tap your device and you tap Accept (comparing the 16-digit code or scanning the QR code is optional but safer on shared Wi-Fi, see PRIVACY.md). They should only accept files from people they know.
-When the real release key arrives (docs/RELEASE_SIGNING.md), everyone has to **uninstall the test app once** and install the new one. Pairings must then be made again.
+Tell them: the app is a test version (not from the Play Store). Pairing is one tap: they tap your device and you tap Accept (comparing the 16-digit code or scanning the QR code is optional but safer on shared Wi-Fi, see PRIVACY.md). They should only accept files from people they know.
+Updates install over the old app (same release key since 0.11.1, docs/RELEASE_SIGNING.md); pairings and history stay.
 
 Earlier phases: Phase 3 had real, encrypted sending on the same Wi-Fi or hotspot with code pairing and approval; Phase 4 added folders, pause/resume, queue, QR and hotspot options.
 
@@ -34,8 +33,8 @@ Earlier phases: Phase 3 had real, encrypted sending on the same Wi-Fi or hotspot
 1. Install and open Isekai Drop on both devices. Put both on the same Wi-Fi.
 2. On device A tap **Connect**. Scan B's QR code, or tap B when it appears
    in the list. (Address and port are under **Advanced**.)
-3. Both screens show a 16-digit code. If they match, tap **Codes match** on A
-   and **approve** on B.
+3. B asks "Accept A?": tap **Accept** on B. (Optional but safer on shared
+   Wi-Fi: check that both screens show the same 16-digit code, or use the QR code.)
 4. On A tap **Send**: 1 **Pick files**, 2 pick B, 3 tap **Send** at the bottom.
 5. On B tap **Accept**. (No router? See Connect > "No Wi-Fi router?".) Received files go to **Downloads/Isekai Drop** (Android)
    or **Downloads/Isekai Drop** folder (Windows/Mac/Linux).
@@ -91,12 +90,12 @@ First start on iPhone: allow "Local Network" when asked. Keep the app open while
 Repeat the same steps with the newer APK. It installs over the old one and
 keeps your data, because every test build is signed with the same key.
 In the app, Settings > About Isekai Drop shows the version, build number
-and a link to the latest test build (0.12.1).
+and a link to the latest test build.
 
 ## Troubleshooting
 | Problem | Fix |
 |---|---|
-| Page shows 404 | Log into GitHub in the same browser, then reload. |
+| Page shows 404 | Check the link: `https://github.com/CAPPY7/isekai-drop/releases/tag/latest-build` (no login needed). |
 | "App not installed" | An older copy signed differently is installed. Uninstall Isekai Drop, then install again. |
 | "Install blocked" | Allow "Install unknown apps" for Chrome (Settings → Apps → Chrome → Install unknown apps). |
 | Play Protect warning | Tap **More details → Install anyway**. It is warning because the app is not from the Play Store. |
