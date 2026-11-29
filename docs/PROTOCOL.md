@@ -32,11 +32,10 @@ No home-made cryptography: TLS is BoringSSL inside Flutter/Dart (`dart:io`
 ## Pairing
 1. Device A connects with TLS **without** a client certificate. A records
    B's certificate from the handshake and at once sends `pair_hello`
-   (0.8.1+). After `pair_hello`, B waits up to 2 minutes for `pair_req`
-   (instead of the normal 10 s first-message limit), one such wait at a
-   time; a second one gets `pair_denied`/`busy`. Without `pair_hello` the
-   10 s limit applies (0.8.0 and older could not pair if A's user needed
-   more than 10 s). 0.8.0 servers reject `pair_hello`: update both devices.
+   (0.8.1+). After `pair_hello`, B waits up to 45 s for `pair_req`
+   (instead of the normal 10 s first-message limit); limits in "Pairing
+   limits" below. Without `pair_hello` the 10 s limit applies. 0.8.0
+   servers reject `pair_hello`: update both devices.
 2. Both devices can compute a 16-digit code = SHA-256("isekai-drop-pairing-v1|fp1|fp2")
    (fingerprints sorted) → first 8 bytes mod 10^16.
 3. 0.9.1 one-tap: A sends `pair_req` with its certificate AT ONCE (no
@@ -46,18 +45,8 @@ No home-made cryptography: TLS is BoringSSL inside Flutter/Dart (`dart:io`
    `pair_req` may carry `offer` = `{count, bytes, tid, names[<=3]}` when A
    wants to send files right away ("send to a nearby device that is not
    paired"). B then asks "NAME wants to send you N files (X MB) - Accept?".
-   0.11.4 (C2): for such a send A shows the code and asks its user "Does
-   the other screen show the same code?" ("Same code, send" / "Cancel").
-   `pair_req` goes out at once so B can show the code, but its `offer` then
-   has only `{count, bytes, tid}` (no `names`); `names` are sent only when
-   A's key match was already proven (QR pairing, or a caller that already
-   compared the code). A sends nothing more (no `offer`, no file data) and
-   saves nothing until its user tapped "Same code, send" AND B answered
-   `pair_ok`; that pairing is saved on A as **Verified**. "Cancel" (or a
-   different code) closes the connection: B removes its question and pairs
-   nothing (no cooldown is started). If B's user had already tapped Accept,
-   B keeps A as paired, but no files arrive. Paired devices and QR pairing
-   keep the one-tap flow (no extra question).
+   For such a send A first asks its own user to compare the code: see
+   "Confirm before send" below.
    If B accepts, B remembers a one-time pre-approval for A's key and that
    exact transfer id `tid` (see transferIdFor) for 3 minutes; the following
    `offer` with that tid starts without a second question. A different
@@ -85,14 +74,19 @@ No home-made cryptography: TLS is BoringSSL inside Flutter/Dart (`dart:io`
 ## Transfer
 - Frames: `[1 byte type][4 bytes length][payload]`; type 1 = JSON control,
   type 2 = file data. Max frame 2 MB.
-- `offer` (names + sizes) → receiver user Accept/Decline (always asked).
+- `offer` (names + sizes) → the receiver's user taps Accept/Decline. Not
+  asked only when the sender is VERIFIED and either "Always allow this
+  device" (0.12.0) or the auto-receive switch is on, or right after a
+  pairing that already included this offer (same `tid`, 3 minutes).
 - Per file: `file` → data frames (read and written in pieces, never the whole
   file in memory) → `file_end` with SHA-256 → receiver compares its own
   SHA-256 of the received bytes → `file_ok` or `file_bad`.
 - Received data goes to a hidden temp file `.isekai-<random>.part`. Only after
-  the hash matches is it moved to the final name (Android: copied into
-  Downloads/Isekai Drop, then the temp file is deleted). On any failure the
-  temp file is deleted. Existing files are never overwritten ("name (1).ext").
+  the hash matches is it moved to the final name (Android 10+: written
+  straight into a hidden Downloads item instead, see 0.11.4 C1; Android 9
+  and older: copied into Downloads/Isekai Drop, then the temp file is
+  deleted). On any failure the temp file is deleted. Existing files are
+  never overwritten ("name (1).ext").
 - File names are cleaned: folders, `..`, hidden dots, control and Windows-
   forbidden characters and reserved names (CON, NUL...) are removed.
 - Leftover `.part` files from crashes are deleted at next start.
@@ -105,14 +99,59 @@ No home-made cryptography: TLS is BoringSSL inside Flutter/Dart (`dart:io`
 - Pause: either side may send `{"t":"pause"}` / `{"t":"resume"}` at any time.
   The sender stops reading the file; the receiver stops reading the socket
   (TCP back-pressure then holds the sender). While the peer is paused the
-  idle timeout is 6 hours instead of 60 s. Pause lasts only while both apps
-  stay open; there is no resume after closing (later phase).
+  60 s idle timeout does not apply, up to 30 minutes in total per transfer
+  (0.11.4 C6). If an app is closed, the transfer can continue later with
+  Retry (see "Phase 6: resume").
 - Queue: one outgoing transfer at a time per device; later sends wait.
 - TCP_NODELAY on all connections (avoids ~40 ms stalls per file; 500 small
   files on loopback went from 22.6 s to 1.5 s).
 
-## Not yet (later phases)
-Resume after the app closes, auto-receive, Wi-Fi Direct, real history.
+## What is built (summary, 0.12.2)
+- Pairing (one tap, optional code / QR check), mutual-TLS sessions with
+  pinned keys, files and folders, pause/resume, a send queue, resume after
+  an interruption or restart (Phase 6), auto-receive and "Always allow"
+  for Verified devices, real History, Bonjour + UDP discovery, a speed
+  test and Fast direct on Android (Wi-Fi Direct / local-only hotspot,
+  messages `direct_req` / `speed`, see docs/SPEED.md and
+  docs/CONNECTION_OPTIONS.md), short text messages (0.12.1), and the
+  pairing limits below (0.11.2).
+- Not built: any internet relay or server (never planned), text to a
+  device that is not paired, Wi-Fi Direct with iPhones (Apple does not
+  allow it).
+
+## Confirm before send (0.11.4, C2)
+Sending files to a nearby device that is NOT paired yet:
+1. A connects and sends `pair_req` at once, so B can show the 16-digit
+   code. Its `offer` has only `{count, bytes, tid}` (no file `names`);
+   `names` are sent only when A's key match was already proven (QR
+   pairing, or a caller that already compared the code).
+2. A shows the same code and asks its user "Does the other screen show the
+   same code?" with the buttons "Same code, send" / "Cancel".
+3. A sends nothing more (no `offer`, no file data) and saves nothing until
+   its user tapped "Same code, send" AND B answered `pair_ok`; that pairing
+   is saved on A as **Verified**.
+4. "Cancel" (or a different code) closes the connection: B removes its
+   question and pairs nothing (no cooldown is started). If B's user had
+   already tapped Accept, B keeps A as paired, but no files arrive.
+Paired devices and QR pairing keep the one-tap flow (no extra question).
+
+## Pairing limits: cooldown and blocked devices (0.11.2, A3)
+- `pair_hello` waits: at most one per source address and 2 in total; the
+  wait for `pair_req` lasts at most 45 s. More get
+  `{"t":"pair_denied","reason":"busy"}`. Only one pairing question is on
+  screen at a time (another `pair_req` gets "busy" too).
+- Cooldown: after B's user taps Decline, or the question expires, that key
+  fingerprint gets `{"t":"pair_denied","reason":"cooldown"}` for 60 s
+  without any question ("Wait a minute, then try again" on A).
+- Blocked devices: "Block this device" on the question stores the key
+  fingerprint in `blocked_devices.json` (schema_version 1, atomic write).
+  A blocked key asking to pair gets `{"t":"pair_denied","reason":"declined"}`
+  before any question; a blocked key on a trusted session gets
+  `{"t":"error","reason":"not_trusted"}`. Unblock in Settings > Trusted
+  devices (asks first).
+- Other `pair_denied` reasons: `bad_certificate`, `same_device`.
+- Limits that stay as they are: 8 TLS handshakes + first messages at once
+  (`kMaxHandshakes`), 10 s for the handshake and for the first message.
 
 ## Phase 5: Bonjour discovery (untrusted hint, same as UDP)
 Service type `_isekaidrop._tcp`, port = the TLS port (47820). TXT keys: `id` (device id), `fp` (certificate fingerprint), `pl` (platform), `v` (protocol version, 1). A found service becomes a normal announcement; pairing/TLS pinning rules are unchanged. Own `id` is ignored.
@@ -159,10 +198,10 @@ Service type `_isekaidrop._tcp`, port = the TLS port (47820). TXT keys: `id` (de
   `"always_allow": false` on migration; a non-verified device is always
   read as false.
 
-## 0.12.1 (Phase E, still protocol version 1, backward compatible)
+## Text messages (0.12.1, E1, still protocol version 1, backward compatible)
 - New control message on a trusted session (after the session hello, like
   `offer`): `{"t":"text","v":1,"body":"..."}`. `body` is 1 to 8192 bytes of
-  UTF-8 (after encoding). Only to devices that are already paired.
+  UTF-8 (after encoding; at most 8192 bytes). Only to devices that are already paired.
 - The receiver always asks its user (no auto-accept), then answers
   `{"t":"text_ok"}` or `{"t":"decline","reason":"declined"|"expired"|"too_long"|"empty"}`.
   The receiver checks the size again; an oversize or empty body is
