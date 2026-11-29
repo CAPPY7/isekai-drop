@@ -44,7 +44,7 @@ No internet relay is ever used by default.
   location with `maxSdkVersion=32`. The app explains before asking.
   On Android 12 and older Location must also be switched on (NOT TESTED on a
   device).
-- **Not built:** Wi-Fi Direct (no macOS support, unreliable Windows interop).
+- **Not built in 0.9:** Wi-Fi Direct (no macOS support, unreliable Windows interop). Android <-> Android Wi-Fi Direct (and the local-only hotspot as its fallback) came back in 0.10.0 as **Fast direct**, see below.
 
 ## 0.10.0: Fast direct (owner: "Phone to phone works more speed then what about other speed build this")
 Router mode stays the default and the fallback. Fast direct adds a link

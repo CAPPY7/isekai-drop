@@ -145,4 +145,6 @@ iPhone: see "Install on iPhone" above.
 - `docs/SPECIFICATION.txt`: what the app must do
 - `docs/TECH_CHOICE.md`, `docs/ARCHITECTURE.md`, `docs/CONNECTION_OPTIONS.md`, `docs/BUILD_AND_INSTALL.md`, `docs/WINDOWS_INSTALL.md`, `docs/MAC_INSTALL.md`
 - `ROADMAP.md`, `AGENTS.md` (short entry), `DECISIONS.md`, `CHANGELOG.md`, `PRIVACY.md`, `THIRD_PARTY_NOTICES.md`, `RELEASE_NOTES.md`
+- `docs/DEVICE_TEST_CHECKLIST.md` (what to test on real devices), `docs/PROTOCOL.md`, `docs/SPEED.md`, `docs/BRANCH_PROTECTION.md`
+- Older plans kept for reference: `docs/TEST_PLAN_PHASE4.md`, `docs/TEST_PLAN_PHASE6.md`, `docs/UI_SPEC_0.11.md`, `docs/BENCHMARK_SPEED_0.9.2.md`
 - `docs/AUDIT.md` (bug list), `docs/ACCEPTANCE.md`, `docs/BENCHMARK_PLAN.md`, `docs/BENCHMARK_STEPS.md`, `docs/BENCHMARK_RESULTS_TEMPLATE.md`, `docs/RELEASE_SIGNING.md`, `docs/IOS_NOTES.md`

@@ -209,7 +209,7 @@ Owner on 0.10.1: plain TCP 6.9, TLS 7.1/8.8 MB/s; disk/hash 121-312 MB/s -> netw
 - [x] B4 .github/dependabot.yml (github-actions + pub, weekly, minor/patch grouped)
 - [x] B5 docs/BRANCH_PROTECTION.md
 - [ ] Owner: turn on the ruleset from docs/BRANCH_PROTECTION.md (NOT DONE)
-- [x] B6 CONNECTION_TEST.txt removed
+- [x] B6 the old connection test text file removed from the repo
 
 ## Phase C (0.11.4) - send and receive quality
 - [x] C1 Android 10+ receive writes straight into a hidden Downloads item (no double copy), native SHA-256, deleted on failure; copy fallback needs 2x free space; Android 9- unchanged
@@ -245,6 +245,7 @@ Owner on 0.10.1: plain TCP 6.9, TLS 7.1/8.8 MB/s; disk/hash 121-312 MB/s -> netw
 - [x] F6 THIRD_PARTY_NOTICES regenerated (77 packages), all licences re-checked
 - [x] F7 ROADMAP: old "Phase 8" merged here, done items ticked
 - [x] F8 docs/DEVICE_TEST_CHECKLIST.md (2 Android phones + 1 Windows PC, 15 rows, all NOT TESTED until the owner fills it in)
+- [x] F9 every doc link and file name checked (test/f_docs/f9_doc_links_test.dart; history docs AUDIT/CHANGELOG/RELEASE_NOTES excluded on purpose); README document list completed
 - [x] Security tests for the acceptance tests (was Phase 8): ACCEPTANCE #1-#4 have automated tests (unknown, cooldown/blocked, identity change, revoke, tamper)
 - [x] Real release key (was Phase 8): since 0.11.1, never committed, CI signs main builds
 - [ ] Acceptance on devices: packet capture (#4), phone memory (#5, AUDIT #68), no-internet hotspot (#8), platform limits (#9), UI smoothness (#10), LocalSend comparison (#11) (NOT TESTED)
