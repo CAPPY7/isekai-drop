@@ -53,7 +53,7 @@
 - [x] Pause / resume / cancel while the app stays open (both sides)
 - [x] Diagnostics screen: method, link speed (Android/Windows), last error
 - [x] Loopback tests: folders, hostile paths, pause/resume, queue, QR
-- [x] Manual test plan: docs/TEST_PLAN_PHASE4.md
+- [x] Manual test plan (old Phase 4 plan removed in 0.12.2; replaced by docs/DEVICE_TEST_CHECKLIST.md)
 - [ ] Owner runs the manual test plan and records numbers (NOT TESTED)
 
 ## Phase 5 - iPhone/iPad interoperability and platform fallbacks
