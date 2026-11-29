@@ -18,6 +18,7 @@ const notInRepo = {
   'isekai-release.jks', // the release key is never committed
   '.tools/kbuild.sh', // local helper, git-excluded
   '.tools/check.sh', // local helper, git-excluded
+  'test.txt', // early capability check file, untracked on purpose
 };
 
 const history = {'docs/AUDIT.md', 'CHANGELOG.md', 'RELEASE_NOTES.md'};
@@ -27,6 +28,7 @@ void main() {
       .split('\n')
       .where((l) => l.isNotEmpty)
       .toList();
+  final trackedSet = tracked.toSet();
   final names = {for (final t in tracked) p.basename(t)};
   final docs = tracked
       .where(
@@ -43,8 +45,11 @@ void main() {
     if (r.isEmpty || notInRepo.contains(r)) return true;
     if (r.endsWith('/')) r = r.substring(0, r.length - 1);
     final rel = p.normalize(p.join(p.dirname(doc), r));
-    if (File(r).existsSync() || Directory(r).existsSync()) return true;
-    if (File(rel).existsSync() || Directory(rel).existsSync()) return true;
+    // Only files in git count: an untracked file on one computer must not
+    // make the test pass there and fail in CI.
+    bool inGit(String x) =>
+        trackedSet.contains(x) || tracked.any((t) => t.startsWith('$x/'));
+    if (inGit(r) || inGit(rel)) return true;
     if (!r.contains('/')) return names.contains(r);
     // Short paths such as core/engine.dart or res/xml/file_paths.xml.
     return tracked.any((t) => t.endsWith('/$r'));
