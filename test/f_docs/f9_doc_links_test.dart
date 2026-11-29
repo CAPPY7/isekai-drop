@@ -18,7 +18,6 @@ const notInRepo = {
   'isekai-release.jks', // the release key is never committed
   '.tools/kbuild.sh', // local helper, git-excluded
   '.tools/check.sh', // local helper, git-excluded
-  'test.txt', // early capability check file, untracked on purpose
 };
 
 const history = {'docs/AUDIT.md', 'CHANGELOG.md', 'RELEASE_NOTES.md'};

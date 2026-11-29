@@ -11,7 +11,6 @@ Last checked: 0.12.2 (2026-11-29).
   Dart package `isekaidrop`. Repo: `CAPPY7/isekai-drop` (public).
 - **English only** (0.12.2, owner's decision). No translations, no
   flutter_localizations / intl. Plain, simple English in the UI.
-- `test.txt` (from an early capability check) stays untracked and gitignored.
 
 ## Code layout
 - UI (`lib/ui/`) talks only to the `TransferEngine` interface
