@@ -250,5 +250,7 @@ Owner on 0.10.1: plain TCP 6.9, TLS 7.1/8.8 MB/s; disk/hash 121-312 MB/s -> netw
 - [x] Real release key (was Phase 8): since 0.11.1, never committed, CI signs main builds
 - [ ] Acceptance on devices: packet capture (#4), phone memory (#5, AUDIT #68), no-internet hotspot (#8), platform limits (#9), UI smoothness (#10), LocalSend comparison (#11) (NOT TESTED)
 - [ ] Owner fills in docs/DEVICE_TEST_CHECKLIST.md (NOT TESTED)
+- [ ] AUDIT #68 memory growth on a 1 GiB transfer (OPEN, needs a code phase)
+- [ ] Next: nothing planned after Phase F - waits for the owner's device results (OPEN)
 
 Note: the owner's phase prompts set the numbering. Spec phases 2-7 moved one step later because the owner made Phase 2 the UI phase.

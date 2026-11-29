@@ -6,6 +6,27 @@
   language chosen in 0.12.1 is forgotten at the first start; nothing else
   in your settings changes.
 
+## Documents (no change in how the app works)
+- README, ARCHITECTURE and PROTOCOL now describe what the app really does
+  (one-tap pairing, the "Same code, send" step, pairing cooldown and
+  blocked devices, text messages, where data is stored).
+- New docs/DEVICE_TEST_CHECKLIST.md: one page of checks for 2 Android
+  phones and a Windows PC, with a PASS / FAIL / NOT TESTED column.
+- AGENTS.md is now short; the rules are in DECISIONS.md and the history of
+  each phase in CHANGELOG.md.
+- THIRD_PARTY_NOTICES lists the 77 shipped packages again (intl and clock
+  removed); all licences are MIT, BSD or Apache-2.0.
+- Automatic checks now catch broken links and missing files in the docs.
+
+## Found while re-checking
+- In a 1 GB test on the build computer the app used more memory than in
+  0.8.0 (about +300 to +480 MB with both ends in one process). It is
+  noted as open in docs/AUDIT.md #68; not changed in this version.
+
+## NOT TESTED
+- Nothing in 0.12.2 was tried on real devices. The device checklist
+  (docs/DEVICE_TEST_CHECKLIST.md) is for that.
+
 # Isekai Drop 0.12.1 (DRAFT release notes, test build)
 
 ## New

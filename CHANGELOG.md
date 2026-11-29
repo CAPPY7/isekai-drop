@@ -271,3 +271,14 @@ are in RELEASE_NOTES.md.
 - E1: `lib/engine/core/text_message.dart` (`kMaxTextBytes` 8192, `textBodyProblem`, `webLinkIn` = whole text is one http/https link, `TextSendException`, `explainTextError`). Engine `sendText(dev, body)` (trusted devices only, `_connectTrusted`), server `case 'text'` -> `PendingRequest(kind: RequestKind.text, textBody)`, ALWAYS asked (no auto-accept, also not with always_allow / auto-receive). History: message 'Text received', 0 files, never the body. Never log the body. UI: `showReceivedText` (lib/ui/received_text.dart), Send screen SegmentedButton 'send-mode'. "Open link": `savedFileActions.openLink` (Android Intent ACTION_VIEW + CATEGORY_BROWSABLE, http/https only; desktops via `openLinkCommand`; iOS none).
 - E2 (0.12.1) was REMOVED in 0.12.2 (E2r, owner's request: English only). No flutter_localizations / intl / l10n.yaml / .arb files. Settings schema 5 deletes the 0.12.1 `language` key. Do not add translations again unless the owner asks.
 - E3: `AboutScreen` (lib/ui/screens/about_screen.dart); build number = Flutter's `appBuildNumber` constant via `currentBuildNumber()` (platform_engine.dart). No workflow change (android.yml must not be edited).
+
+## E2r + Phase F / 0.12.2 (2026-11-29)
+- E2r: owner: "Don't need languages only english is okay". E2 reverted
+  (git revert of 62a4e6c): no flutter_localizations / intl / clock, no
+  lib/l10n, no Language picker. Settings schema 5 removes the 0.12.1
+  `language` key (any type); schema 3 installs go 3 -> 5 directly.
+- F1-F9 are documentation only (plus doc tests in test/f_docs/). The 1 GiB
+  loopback re-run for ACCEPTANCE #5 found larger memory growth than in
+  0.8.0 (AUDIT #68, open, not investigated: no code changes in Phase F).
+- test/f_docs/f6_notices_test.dart runs `flutter pub deps --no-dev` (needs
+  flutter on PATH; skipped otherwise).
