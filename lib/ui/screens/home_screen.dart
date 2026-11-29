@@ -11,7 +11,6 @@ import '../widgets/discovery_hint.dart';
 import '../widgets/wifi_band.dart';
 import '../../engine/platform_engine.dart' show ConnectionInfo;
 import 'transfer_screen.dart';
-import '../../l10n/l10n.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -50,7 +49,7 @@ class HomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    ready ? tr(context).ready : tr(context).notReady,
+                    ready ? 'Ready' : 'Not ready',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: IdTypeSizes.headline,
@@ -59,8 +58,8 @@ class HomeScreen extends StatelessWidget {
                   ),
                   Text(
                     ready
-                        ? tr(context).homeReadyHelp
-                        : (engine.startError ?? tr(context).starting),
+                        ? 'Keep Isekai Drop open to receive. You will always be asked first.'
+                        : (engine.startError ?? 'Starting...'),
                     style: const TextStyle(color: Colors.white),
                   ),
                   const SizedBox(height: IdSpacing.md),
@@ -79,7 +78,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                         onPressed: onSend,
                         icon: const Icon(Icons.upload_rounded),
-                        label: Text(tr(context).navSend),
+                        label: const Text('Send'),
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -89,7 +88,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                         onPressed: onConnect,
                         icon: const Icon(Icons.link),
-                        label: Text(tr(context).connectDevice),
+                        label: const Text('Connect a device'),
                       ),
                     ],
                   ),
@@ -99,7 +98,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: IdSpacing.md),
             if (engine.interruptedSends.isNotEmpty)
               SectionCard(
-                title: tr(context).interruptedSends,
+                title: 'Interrupted sends',
                 child: Column(
                   children: [
                     for (final s in engine.interruptedSends)
@@ -107,51 +106,53 @@ class HomeScreen extends StatelessWidget {
                         contentPadding: EdgeInsets.zero,
                         minTileHeight: IdLayout.minTouchTarget,
                         leading: const Icon(Icons.restore),
-                        title: Text(tr(context).toName(s.peerName)),
+                        title: Text('To ${s.peerName}'),
                         subtitle: Text(
-                          tr(context).didNotFinish(
-                            '${s.fileCount}',
-                            formatBytes(s.totalBytes),
-                          ),
+                          '${s.fileCount} file(s), ${formatBytes(s.totalBytes)} - did not finish',
                         ),
                         trailing: Wrap(
                           children: [
                             TextButton(
                               onPressed: () async {
                                 final messenger = ScaffoldMessenger.of(context);
-                                final failText = tr(context).cannotRetry;
                                 final j = await engine.retrySaved(s.id);
                                 if (j == null) {
                                   messenger.showSnackBar(
-                                    SnackBar(content: Text(failText)),
+                                    const SnackBar(
+                                      content: Text(
+                                        'Cannot retry: the device or a file is no longer available.',
+                                      ),
+                                    ),
                                   );
                                 }
                               },
-                              child: Text(tr(context).retry),
+                              child: const Text('Retry'),
                             ),
                             TextButton(
                               onPressed: () async {
                                 final ok = await showDialog<bool>(
                                   context: context,
                                   builder: (c) => AlertDialog(
-                                    title: Text(tr(context).removeSendTitle),
-                                    content: Text(tr(context).removeSendBody),
+                                    title: const Text('Remove this send?'),
+                                    content: const Text(
+                                      'It will no longer be offered for retry. Your files are not deleted.',
+                                    ),
                                     actions: [
                                       TextButton(
                                         onPressed: () =>
                                             Navigator.pop(c, false),
-                                        child: Text(tr(context).cancel),
+                                        child: const Text('Cancel'),
                                       ),
                                       FilledButton(
                                         onPressed: () => Navigator.pop(c, true),
-                                        child: Text(tr(context).remove),
+                                        child: const Text('Remove'),
                                       ),
                                     ],
                                   ),
                                 );
                                 if (ok == true) await engine.removeSaved(s.id);
                               },
-                              child: Text(tr(context).remove),
+                              child: const Text('Remove'),
                             ),
                           ],
                         ),
@@ -161,11 +162,11 @@ class HomeScreen extends StatelessWidget {
               ),
             if (engine.jobs.isNotEmpty)
               SectionCard(
-                title: tr(context).transfersThisSession,
+                title: 'Transfers this session',
                 trailing: engine.jobs.any((j) => !j.isActive)
                     ? TextButton(
                         onPressed: engine.clearFinishedJobs,
-                        child: Text(tr(context).clearFinished),
+                        child: const Text('Clear finished'),
                       )
                     : null,
                 child: Column(
@@ -182,18 +183,16 @@ class HomeScreen extends StatelessWidget {
                                 : Icons.south_west,
                           ),
                           title: Text(
-                            j.direction == JobDirection.sending
-                                ? tr(context).toName(j.peerName)
-                                : tr(context).fromName(j.peerName),
+                            '${j.direction == JobDirection.sending ? 'To' : 'From'} ${j.peerName}',
                           ),
                           subtitle: Text(
-                            '${tr(context).jobProgress(jobStatusLabel(j), '${(j.progress * 100).round()}', formatBytes(j.totalBytes))}'
+                            '${jobStatusLabel(j)} - ${(j.progress * 100).round()}% of ${formatBytes(j.totalBytes)}'
                             '${j.state == JobState.failed && j.message != null ? '\n${j.message}' : ''}',
                           ),
                           trailing: j.canRetry
                               ? TextButton(
                                   onPressed: () => engine.retry(j),
-                                  child: Text(tr(context).retry),
+                                  child: const Text('Retry'),
                                 )
                               : null,
                           onTap: () => Navigator.of(context).push(
@@ -209,17 +208,22 @@ class HomeScreen extends StatelessWidget {
             if (engine.secureStorageNote?.contains('NEW key') ?? false)
               SectionCard(
                 key: const ValueKey('own-key-new'),
-                title: tr(context).newKeyTitle,
+                title: 'This device has a new key',
                 child: Text(engine.secureStorageNote!),
               ),
             if (engine.rejectedPeer case final r?)
               SectionCard(
                 key: const ValueKey('rejected-peer'),
-                title: tr(context).needsPairingAgain,
+                title: 'Needs pairing again',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tr(context).rejectedPeerBody(r.name, r.pairedName)),
+                    Text(
+                      '"${r.name}" tried to connect, but with a different key '
+                      'than "${r.pairedName}" had when you paired. Most likely '
+                      'Isekai Drop was reinstalled or reset on it. This device '
+                      'refused it. Pair again only if that is true.',
+                    ),
                     const SizedBox(height: IdSpacing.sm),
                     Wrap(
                       spacing: IdSpacing.sm,
@@ -240,11 +244,11 @@ class HomeScreen extends StatelessWidget {
                               );
                             }
                           },
-                          child: Text(tr(context).pairAgain),
+                          child: const Text('Pair again'),
                         ),
                         TextButton(
                           onPressed: engine.dismissRejectedPeer,
-                          child: Text(tr(context).notNow),
+                          child: const Text('Not now'),
                         ),
                       ],
                     ),
@@ -252,7 +256,7 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             SectionCard(
-              title: tr(context).nearbyDevices,
+              title: 'Nearby devices',
               child: engine.nearby.isEmpty
                   ? DiscoveryHint(engine: engine)
                   : Column(
@@ -275,10 +279,10 @@ class HomeScreen extends StatelessWidget {
             // 0.11.0: hidden while empty (pairing lives in the Connect tab).
             if (engine.trustedDevices.isNotEmpty)
               SectionCard(
-                title: tr(context).savedTrusted,
+                title: 'Saved trusted devices',
                 trailing: TextButton(
                   onPressed: onTrusted,
-                  child: Text(tr(context).manage),
+                  child: const Text('Manage'),
                 ),
                 child: Column(
                   children: [
@@ -294,13 +298,13 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             Text(
-              tr(context).homeFooter,
+              'Files go directly between your devices, encrypted. Nothing is uploaded.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),
             // 0.11.2: the version, so a report or photo shows which build runs.
             Text(
-              tr(context).appVersion(kAppVersion),
+              'Isekai Drop $kAppVersion',
               key: const Key('home-version'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,

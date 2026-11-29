@@ -11,7 +11,6 @@ import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/discovery_hint.dart';
 import 'transfer_screen.dart';
-import '../../l10n/l10n.dart';
 
 class FilesScreen extends StatefulWidget {
   const FilesScreen({
@@ -114,7 +113,9 @@ class _FilesScreenState extends State<FilesScreen> {
         _error = _skippedText(picked.skipped);
       });
     } catch (_) {
-      setState(() => _error = tr(context).pickerFailed);
+      setState(
+        () => _error = 'The file picker could not open. Please try again.',
+      );
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -132,7 +133,10 @@ class _FilesScreenState extends State<FilesScreen> {
         _error = _skippedText(picked.skipped);
       });
     } catch (_) {
-      setState(() => _error = tr(context).folderPickFailed);
+      setState(
+        () => _error =
+            'The folder could not be opened here. Try picking files instead.',
+      );
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -165,16 +169,18 @@ class _FilesScreenState extends State<FilesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(tr(context).clearSelectionTitle),
-        content: Text(tr(context).clearSelectionBody),
+        title: const Text('Clear selection?'),
+        content: const Text(
+          'This removes all files from the list. Your files are not deleted.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: Text(tr(context).cancel),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: Text(tr(context).clear),
+            child: const Text('Clear'),
           ),
         ],
       ),
@@ -220,17 +226,13 @@ class _FilesScreenState extends State<FilesScreen> {
       if (!mounted) return;
       _text.clear();
       messenger.showSnackBar(
-        SnackBar(content: Text(tr(context).textSentTo(dev.name))),
+        SnackBar(content: Text('Text sent to ${dev.name}.')),
       );
     } on TextSendException catch (e) {
-      if (mounted) {
-        setState(() => _error = textErrorText(tr(context), e.reason));
-      }
+      if (mounted) setState(() => _error = explainTextError(e.reason));
     } catch (e) {
       engine.recordException('text_send', e);
-      if (mounted) {
-        setState(() => _error = textErrorText(tr(context), 'failed'));
-      }
+      if (mounted) setState(() => _error = explainTextError('failed'));
     } finally {
       if (mounted) setState(() => _sendingText = false);
     }
@@ -252,8 +254,13 @@ class _FilesScreenState extends State<FilesScreen> {
     if (!mounted) return;
     setState(_files.clear);
     if (job.queued) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(tr(context).addedToQueue)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Added to the queue. It starts when the current send finishes.',
+          ),
+        ),
+      );
     }
     await Navigator.of(
       context,
@@ -275,9 +282,7 @@ class _FilesScreenState extends State<FilesScreen> {
         ),
         const SizedBox(height: IdSpacing.sm),
         Text(
-          widget.isDesktop
-              ? tr(context).dragFilesHere
-              : tr(context).chooseFiles,
+          widget.isDesktop ? 'Drag files here, or' : 'Choose files to send',
           style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: IdSpacing.sm),
@@ -293,7 +298,7 @@ class _FilesScreenState extends State<FilesScreen> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.folder_open),
-          label: Text(_picking ? tr(context).opening : tr(context).pickFiles),
+          label: Text(_picking ? 'Opening...' : 'Pick files'),
         ),
         const SizedBox(height: IdSpacing.sm),
         if (canPickFolder)
@@ -303,13 +308,14 @@ class _FilesScreenState extends State<FilesScreen> {
             ),
             onPressed: _picking ? null : _pickFolder,
             icon: const Icon(Icons.create_new_folder_outlined),
-            label: Text(tr(context).pickFolder),
+            label: const Text('Pick a folder'),
           ),
         const SizedBox(height: IdSpacing.xs),
         Text(
           canPickFolder
-              ? tr(context).anyFilesOrFolder
-              : tr(context).anyFilesIos,
+              ? 'Files of any type, or a whole folder (its sub-folders are kept).'
+              : 'Files of any type. Folders cannot be picked on iPhone/iPad yet - '
+                    'pick the files inside instead.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall,
         ),
@@ -391,14 +397,12 @@ class _FilesScreenState extends State<FilesScreen> {
           icon: const Icon(Icons.send_rounded),
           label: Text(
             _textMode
-                ? (target == null
-                      ? tr(context).sendText
-                      : tr(context).sendTextTo(target.name))
+                ? (target == null ? 'Send text' : 'Send text to ${target.name}')
                 : targetName == null
-                ? tr(context).navSend
+                ? 'Send'
                 : _files.isEmpty
-                ? tr(context).sendToName(targetName)
-                : tr(context).sendFilesTo('${_files.length}', targetName),
+                ? 'Send to $targetName'
+                : 'Send ${_files.length} file(s) to $targetName',
             overflow: TextOverflow.ellipsis,
           ),
         );
@@ -422,16 +426,16 @@ class _FilesScreenState extends State<FilesScreen> {
                     style: SegmentedButton.styleFrom(
                       minimumSize: const Size(0, IdLayout.minTouchTarget),
                     ),
-                    segments: [
+                    segments: const [
                       ButtonSegment(
                         value: false,
                         icon: Icon(Icons.insert_drive_file_outlined),
-                        label: Text(tr(context).modeFiles),
+                        label: Text('Files'),
                       ),
                       ButtonSegment(
                         value: true,
                         icon: Icon(Icons.short_text),
-                        label: Text(tr(context).modeText),
+                        label: Text('Text'),
                       ),
                     ],
                     selected: {_textMode},
@@ -447,7 +451,7 @@ class _FilesScreenState extends State<FilesScreen> {
                       children: [
                         if (_textMode)
                           SectionCard(
-                            title: tr(context).stepTextOrLink,
+                            title: '1. Text or link',
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -459,15 +463,16 @@ class _FilesScreenState extends State<FilesScreen> {
                                   onChanged: (_) => setState(() {}),
                                   decoration: InputDecoration(
                                     border: const OutlineInputBorder(),
-                                    hintText: tr(context).textHint,
+                                    hintText: 'Type or paste a text or link',
                                     errorText: textProblem == 'too_long'
-                                        ? textErrorText(tr(context), 'too_long')
+                                        ? explainTextError('too_long')
                                         : null,
                                   ),
                                 ),
                                 const SizedBox(height: IdSpacing.xs),
                                 Text(
-                                  tr(context).textAskNote,
+                                  'The other device asks before showing it. '
+                                  'Links are never opened by themselves.',
                                   style: theme.textTheme.bodySmall,
                                 ),
                                 if (_error != null)
@@ -483,9 +488,12 @@ class _FilesScreenState extends State<FilesScreen> {
                                     ),
                                   ),
                                 if (target == null && nearbyTarget != null)
-                                  Padding(
+                                  const Padding(
                                     padding: EdgeInsets.only(top: IdSpacing.sm),
-                                    child: Text(tr(context).textPairedOnly),
+                                    child: Text(
+                                      'Text can be sent to paired devices only. '
+                                      'Pair first (send a file, or use Connect).',
+                                    ),
                                   ),
                               ],
                             ),
@@ -493,16 +501,13 @@ class _FilesScreenState extends State<FilesScreen> {
                         else
                           SectionCard(
                             title: _files.isEmpty
-                                ? tr(context).stepPickFiles
-                                : tr(context).stepFilesCount(
-                                    '${_files.length}',
-                                    formatBytes(_total),
-                                  ),
+                                ? '1. Pick files'
+                                : '1. Files: ${_files.length}, ${formatBytes(_total)}',
                             trailing: _files.isEmpty
                                 ? null
                                 : TextButton(
                                     onPressed: _confirmClear,
-                                    child: Text(tr(context).clear),
+                                    child: const Text('Clear'),
                                   ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -517,7 +522,7 @@ class _FilesScreenState extends State<FilesScreen> {
                                         const Icon(Icons.share, size: 20),
                                         const SizedBox(width: IdSpacing.sm),
                                         Text(
-                                          tr(context).sharedFromApp,
+                                          'Shared from another app',
                                           key: const ValueKey('shared-note'),
                                           style: theme.textTheme.titleSmall,
                                         ),
@@ -554,23 +559,20 @@ class _FilesScreenState extends State<FilesScreen> {
                                     ),
                                     subtitle: Text(formatBytes(_files[i].size)),
                                     trailing: IconButton(
-                                      tooltip: tr(context)
-                                          .removeFromList(_files[i].name),
+                                      tooltip:
+                                          'Remove ${_files[i].name} from list',
                                       icon: const Icon(Icons.close),
                                       onPressed: () =>
                                           setState(() => _files.removeAt(i)),
                                     ),
                                   ),
                                 if (_files.length > 100)
-                                  Text(
-                                    tr(context)
-                                        .andMore('${_files.length - 100}'),
-                                  ),
+                                  Text('...and ${_files.length - 100} more'),
                               ],
                             ),
                           ),
                         SectionCard(
-                          title: tr(context).stepPickDevice,
+                          title: '2. Pick a device',
                           child: ids.isEmpty
                               ? DiscoveryHint(engine: engine)
                               : DropdownButton<String>(
@@ -584,7 +586,7 @@ class _FilesScreenState extends State<FilesScreen> {
                                           engine.nearby.any(
                                                 (n) => n.trusted?.id == d.id,
                                               )
-                                              ? tr(context).nameNearby(d.name)
+                                              ? '${d.name}  (nearby)'
                                               : d.name,
                                         ),
                                       ),
@@ -592,7 +594,7 @@ class _FilesScreenState extends State<FilesScreen> {
                                       DropdownMenuItem(
                                         value: 'nearby:${n.deviceId}',
                                         child: Text(
-                                          tr(context).nameNearbyAsk(n.name),
+                                          '${n.name}  (nearby, asks once to accept)',
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),

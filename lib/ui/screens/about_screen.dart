@@ -9,7 +9,6 @@ import '../diag_report.dart';
 import '../file_actions.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
-import '../../l10n/l10n.dart';
 
 /// Where every test build is published (replaced by each new build).
 const kLatestBuildUrl =
@@ -27,47 +26,47 @@ class AboutScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final fp = engine.myFingerprint;
     return Scaffold(
-      appBar: AppBar(title: Text(tr(context).aboutTitle)),
+      appBar: AppBar(title: const Text('About')),
       body: PageBody(
         children: [
           SectionCard(
-            title: tr(context).versionTitle,
+            title: 'Version',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tr(context).appVersion(kAppVersion),
+                  'Isekai Drop $kAppVersion',
                   style: theme.textTheme.titleMedium,
                 ),
                 FutureBuilder<String?>(
                   future: buildNumber(),
                   builder: (context, snap) {
                     if (snap.connectionState != ConnectionState.done) {
-                      return Text(tr(context).buildLoading);
+                      return const Text('Build: ...');
                     }
                     final b = snap.data;
                     return Text(
                       b == null || b.isEmpty
-                          ? tr(context).buildLocal
-                          : tr(context).buildNumber(b),
+                          ? 'Build: local build (not from GitHub)'
+                          : 'Build $b',
                     );
                   },
                 ),
                 const SizedBox(height: IdSpacing.xs),
                 Text(
-                  tr(context).testBuildNote,
+                  'A test build, not a public release.',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
             ),
           ),
           SectionCard(
-            title: tr(context).thisDeviceKey,
+            title: 'This device\'s key',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tr(context).shortKey(shortFingerprint(fp)),
+                  'Short: ${shortFingerprint(fp)}',
                   style: theme.textTheme.titleSmall,
                 ),
                 const SizedBox(height: IdSpacing.xs),
@@ -76,12 +75,16 @@ class AboutScreen extends StatelessWidget {
                   style: const TextStyle(fontFamily: 'monospace'),
                 ),
                 const SizedBox(height: IdSpacing.xs),
-                Text(tr(context).keyHelp, style: theme.textTheme.bodySmall),
+                Text(
+                  'Your other devices know this device by this key. It '
+                  'changes only if the app is reinstalled or reset.',
+                  style: theme.textTheme.bodySmall,
+                ),
               ],
             ),
           ),
           SectionCard(
-            title: tr(context).latestTestBuild,
+            title: 'Latest test build',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -99,7 +102,7 @@ class AboutScreen extends StatelessWidget {
                         const ClipboardData(text: kLatestBuildUrl),
                       ),
                       icon: const Icon(Icons.copy),
-                      label: Text(tr(context).copyLink),
+                      label: const Text('Copy link'),
                     ),
                     if (savedFileActions.canOpenLinks)
                       OutlinedButton.icon(
@@ -110,7 +113,7 @@ class AboutScreen extends StatelessWidget {
                           Uri.parse(kLatestBuildUrl),
                         ),
                         icon: const Icon(Icons.open_in_new),
-                        label: Text(tr(context).openInBrowser),
+                        label: const Text('Open in browser'),
                       ),
                   ],
                 ),
@@ -118,28 +121,43 @@ class AboutScreen extends StatelessWidget {
             ),
           ),
           SectionCard(
-            title: tr(context).howToUpdate,
+            title: 'How to update',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(tr(context).updateAndroid),
+              children: const [
+                Text(
+                  'Android: open the link above, download '
+                  'isekai-drop-android-arm64.apk (or -universal.apk) and '
+                  'install it over this app. Your paired devices and history '
+                  'stay.',
+                ),
                 SizedBox(height: IdSpacing.xs),
-                Text(tr(context).updateWindows),
+                Text(
+                  'Windows: download isekai-drop-windows-setup.exe and run it.',
+                ),
                 SizedBox(height: IdSpacing.xs),
-                Text(tr(context).updateMac),
+                Text(
+                  'Mac: download isekai-drop-macos.dmg and drag the app to '
+                  'Applications (NOT TESTED on a Mac).',
+                ),
                 SizedBox(height: IdSpacing.xs),
-                Text(tr(context).updateIos),
+                Text(
+                  'iPhone/iPad: sign the new .ipa again with your own Apple '
+                  'ID (NOT TESTED).',
+                ),
                 SizedBox(height: IdSpacing.xs),
-                Text(tr(context).updateBoth),
+                Text(
+                  'Update both devices: devices with very different versions '
+                  'may not understand each other.',
+                ),
               ],
             ),
           ),
           SectionCard(
-            title: tr(context).openSource,
+            title: 'Open-source software',
             child: Align(
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
-                key: const ValueKey('about-licences'),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, IdLayout.minTouchTarget),
                 ),
@@ -149,7 +167,7 @@ class AboutScreen extends StatelessWidget {
                   applicationVersion: kAppVersion,
                 ),
                 icon: const Icon(Icons.gavel_outlined),
-                label: Text(tr(context).licences),
+                label: const Text('Licences'),
               ),
             ),
           ),

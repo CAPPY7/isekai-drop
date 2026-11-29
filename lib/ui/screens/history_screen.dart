@@ -5,7 +5,6 @@ import '../app_scope.dart';
 import '../file_actions.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
-import '../../l10n/l10n.dart';
 
 /// Real, saved transfer history (this device only). No file contents.
 class HistoryScreen extends StatelessWidget {
@@ -20,7 +19,7 @@ class HistoryScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: Text(tr(context).cancel),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -28,7 +27,7 @@ class HistoryScreen extends StatelessWidget {
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             onPressed: () => Navigator.pop(c, true),
-            child: Text(tr(context).delete),
+            child: const Text('Delete'),
           ),
         ],
       ),
@@ -41,12 +40,12 @@ class HistoryScreen extends StatelessWidget {
     final scope = AppScope.of(context);
     final history = scope.engine.history;
     if (history == null) {
-      return PageBody(
+      return const PageBody(
         children: [
           StateMessage(
             icon: Icons.history,
-            title: tr(context).historyUnavailable,
-            message: tr(context).historyUnavailableBody,
+            title: 'History is not available',
+            message: 'This device could not open its history file.',
           ),
         ],
       );
@@ -59,18 +58,17 @@ class HistoryScreen extends StatelessWidget {
         return PageBody(
           children: [
             Text(
-              showNames
-                  ? tr(context).historyNoteNames
-                  : tr(context).historyNoteNoNames,
+              'Saved on this device only. File contents are never stored'
+              '${showNames ? '; file names are (turn off in Settings)' : '; file names are not saved'}.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: IdSpacing.md),
             if (list.isEmpty)
               // 0.11.0 (spec A1): one line, not a whole card.
-              EmptyLine(
+              const EmptyLine(
                 icon: Icons.history,
-                text: tr(context).noTransfers,
-                info: tr(context).noTransfersInfo,
+                text: 'No transfers yet',
+                info: 'Finished transfers will be listed here.',
               ),
             for (final t in list)
               Card(
@@ -82,12 +80,10 @@ class HistoryScreen extends StatelessWidget {
                         : Icons.south_west,
                   ),
                   title: Text(
-                    t.direction == HistoryDirection.sent
-                        ? tr(context).sentTo(t.peerName)
-                        : tr(context).receivedFrom(t.peerName),
+                    '${t.direction == HistoryDirection.sent ? 'Sent to' : 'Received from'} ${t.peerName}',
                   ),
                   subtitle: Text(
-                    '${tr(context).historyLine(_outcome(tr(context), t.outcome), '${t.fileCount}', formatBytes(t.totalBytes))}\n'
+                    '${_outcome(t.outcome)} - ${t.fileCount} file(s), ${formatBytes(t.totalBytes)}\n'
                     '${formatTime(t.createdAt.toLocal())}',
                   ),
                   childrenPadding: const EdgeInsets.fromLTRB(
@@ -99,20 +95,19 @@ class HistoryScreen extends StatelessWidget {
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (t.message != null) Text(t.message!),
-                    Text(tr(context).moved(formatBytes(t.bytesDone))),
+                    Text('Moved: ${formatBytes(t.bytesDone)}'),
                     if (t.resumedBytes > 0)
                       Text(
-                        tr(context)
-                            .continuedEarlier(formatBytes(t.resumedBytes)),
+                        'Continued an earlier attempt: ${formatBytes(t.resumedBytes)} were already there.',
                       ),
                     if (t.destination != null)
-                      Text(tr(context).savedTo(t.destination ?? '')),
+                      Text('Saved to: ${t.destination}'),
                     if (showNames && t.fileNames.isNotEmpty) ...[
                       const SizedBox(height: IdSpacing.xs),
                       for (final n in t.fileNames.take(20))
                         Text('- $n', overflow: TextOverflow.ellipsis),
                       if (t.fileNames.length > 20)
-                        Text(tr(context).andMore('${t.fileNames.length - 20}')),
+                        Text('...and ${t.fileNames.length - 20} more'),
                     ],
                     // D4: the folder received files went to.
                     if (t.direction == HistoryDirection.received &&
@@ -126,17 +121,20 @@ class HistoryScreen extends StatelessWidget {
                           ),
                           onPressed: () async {
                             final messenger = ScaffoldMessenger.of(context);
-                            final failText = tr(context).folderNotOpened;
                             if (!await savedFileActions.openFolder(
                               t.destination!,
                             )) {
                               messenger.showSnackBar(
-                                SnackBar(content: Text(failText)),
+                                const SnackBar(
+                                  content: Text(
+                                    'The folder could not be opened.',
+                                  ),
+                                ),
                               );
                             }
                           },
                           icon: const Icon(Icons.folder_open),
-                          label: Text(tr(context).showFolder),
+                          label: const Text('Show folder'),
                         ),
                       ),
                     Align(
@@ -148,14 +146,14 @@ class HistoryScreen extends StatelessWidget {
                         onPressed: () async {
                           if (await _ask(
                             context,
-                            tr(context).deleteEntryTitle,
-                            tr(context).deleteEntryBody,
+                            'Delete this entry?',
+                            'Only the history entry is removed. Your files are not deleted.',
                           )) {
                             await history.remove(t.id);
                           }
                         },
                         icon: const Icon(Icons.delete_outline),
-                        label: Text(tr(context).deleteEntry),
+                        label: const Text('Delete entry'),
                       ),
                     ),
                   ],
@@ -171,14 +169,14 @@ class HistoryScreen extends StatelessWidget {
                 onPressed: () async {
                   if (await _ask(
                     context,
-                    tr(context).clearHistoryTitle,
-                    tr(context).clearHistoryBody,
+                    'Clear history?',
+                    'All entries will be removed. Your files are not deleted.',
                   )) {
                     await history.clear();
                   }
                 },
                 icon: const Icon(Icons.delete_outline),
-                label: Text(tr(context).clearHistory),
+                label: const Text('Clear history'),
               ),
             ],
           ],
@@ -187,9 +185,9 @@ class HistoryScreen extends StatelessWidget {
     );
   }
 
-  static String _outcome(AppLocalizations l, HistoryOutcome o) => switch (o) {
-    HistoryOutcome.completed => l.outcomeCompleted,
-    HistoryOutcome.failed => l.outcomeFailed,
-    HistoryOutcome.cancelled => l.outcomeCancelled,
+  static String _outcome(HistoryOutcome o) => switch (o) {
+    HistoryOutcome.completed => 'Completed',
+    HistoryOutcome.failed => 'Failed',
+    HistoryOutcome.cancelled => 'Cancelled',
   };
 }

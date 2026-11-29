@@ -19,12 +19,9 @@ class SettingsController extends ChangeNotifier {
 
   /// 1 = theme + name. 2 = receive, auto-receive, history names, visibility.
   /// 3 = route mode (0.11.0; every install starts on "auto").
-  /// 4 = language (0.12.1, E2; every install starts on "system").
-  static const int schemaVersion = 4;
-  static const _kLanguage = 'language';
-
-  /// E2: offered languages ("system" follows the device).
-  static const languages = ['system', 'en', 'hi', 'kn'];
+  /// 4 = language (0.12.1 only; Hindi/Kannada, removed again in 0.12.2).
+  /// 5 = English only (0.12.2): a saved language is dropped and ignored.
+  static const int schemaVersion = 5;
   static const _kAccept = 'accept_files';
   static const _kAuto = 'auto_receive_verified';
   static const _kNames = 'history_file_names';
@@ -82,10 +79,12 @@ class SettingsController extends ChangeNotifier {
       v = 3;
       await prefs.setInt(_kVersion, v);
     }
-    if (v < 4) {
-      // E2: screens follow the device language until the user picks one.
-      await prefs.setString(_kLanguage, 'system');
-      v = 4;
+    if (v < 5) {
+      // E2r: 0.12.1 saved a screen language ('language'); the app is
+      // English only again. Remove it whatever its type (never read).
+      // Schema 4 was only written by 0.12.1, so 3 -> 5 needs nothing else.
+      await prefs.remove('language');
+      v = 5;
       await prefs.setInt(_kVersion, v);
     }
   }
@@ -108,21 +107,6 @@ class SettingsController extends ChangeNotifier {
   String get routeMode {
     final v = _prefs.getString(_kRoute);
     return routeModes.contains(v) ? v! : routeAuto;
-  }
-
-  /// E2: 'system', 'en', 'hi' or 'kn'.
-  String get language {
-    final v = _prefs.getString(_kLanguage);
-    return languages.contains(v) ? v! : 'system';
-  }
-
-  /// E2: the chosen language, or null to follow the device.
-  Locale? get locale => language == 'system' ? null : Locale(language);
-
-  Future<void> setLanguage(String v) async {
-    if (!languages.contains(v)) return;
-    await _prefs.setString(_kLanguage, v);
-    notifyListeners();
   }
 
   /// 0.11.0 (spec A8): the 3-slide intro was seen or skipped.

@@ -11,7 +11,6 @@ import 'diagnostics_screen.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
 import 'fast_direct_screen.dart';
-import '../../l10n/l10n.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.onTrusted});
@@ -24,21 +23,23 @@ class SettingsScreen extends StatelessWidget {
     final name = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(tr(context).deviceName),
+        title: const Text('Device name'),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLength: 40,
-          decoration: InputDecoration(labelText: tr(context).deviceNameLabel),
+          decoration: const InputDecoration(
+            labelText: 'Name other devices will see',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: Text(tr(context).cancel),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, controller.text),
-            child: Text(tr(context).save),
+            child: const Text('Save'),
           ),
         ],
       ),
@@ -53,16 +54,20 @@ class SettingsScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(tr(context).autoReceiveTitle),
-        content: Text(tr(context).autoReceiveBody),
+        title: const Text('Turn on auto-receive?'),
+        content: const Text(
+          'Devices marked "Verified" will be able to send files to this device '
+          'without asking you. Files still go only to the normal receive folder '
+          'and are still checked for damage. You can turn this off at any time.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: Text(tr(context).cancel),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: Text(tr(context).turnOn),
+            child: const Text('Turn on'),
           ),
         ],
       ),
@@ -76,16 +81,19 @@ class SettingsScreen extends StatelessWidget {
     final r = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(tr(context).stopNamesTitle),
-        content: Text(tr(context).stopNamesBody),
+        title: const Text('Stop saving file names?'),
+        content: const Text(
+          'New history entries will not contain file names. '
+          'Do you also want to delete the names already saved?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: Text(tr(context).cancel),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, 'keep'),
-            child: Text(tr(context).keepOldNames),
+            child: const Text('Keep old names'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -93,7 +101,7 @@ class SettingsScreen extends StatelessWidget {
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             onPressed: () => Navigator.pop(c, 'delete'),
-            child: Text(tr(context).deleteOldNames),
+            child: const Text('Delete old names'),
           ),
         ],
       ),
@@ -112,11 +120,11 @@ class SettingsScreen extends StatelessWidget {
       builder: (context, _) => PageBody(
         children: [
           SectionCard(
-            title: tr(context).appearance,
+            title: 'Appearance',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(tr(context).theme),
+                const Text('Theme'),
                 const SizedBox(height: IdSpacing.sm),
                 // 0.11.0 (spec D17): no wrapped "Syste / m" at big font
                 // sizes: segments keep their width and scroll if needed.
@@ -124,67 +132,40 @@ class SettingsScreen extends StatelessWidget {
                   scrollDirection: Axis.horizontal,
                   child: SegmentedButton<ThemeMode>(
                     showSelectedIcon: false,
-                    segments: [
+                    segments: const [
                       ButtonSegment(
                         value: ThemeMode.system,
-                        label: Text(tr(context).themeSystem, softWrap: false),
+                        label: Text('System', softWrap: false),
                       ),
                       ButtonSegment(
                         value: ThemeMode.dark,
-                        label: Text(tr(context).themeDark, softWrap: false),
+                        label: Text('Dark', softWrap: false),
                       ),
                       ButtonSegment(
                         value: ThemeMode.light,
-                        label: Text(tr(context).themeLight, softWrap: false),
+                        label: Text('Light', softWrap: false),
                       ),
                     ],
                     selected: {settings.themeMode},
                     onSelectionChanged: (s) => settings.setThemeMode(s.first),
                   ),
                 ),
-                const SizedBox(height: IdSpacing.md),
-                // E2: screen language (System / English / Hindi / Kannada).
-                Text(tr(context).language),
-                DropdownButton<String>(
-                  key: const ValueKey('settings-language'),
-                  isExpanded: true,
-                  value: settings.language,
-                  items: [
-                    for (final code in kLanguageCodes)
-                      DropdownMenuItem(
-                        value: code,
-                        child: Text(
-                          code == 'system'
-                              ? tr(context).languageSystem
-                              : kLanguageNames[code]!,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) settings.setLanguage(v);
-                  },
-                ),
-                Text(
-                  tr(context).languageNote,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
               ],
             ),
           ),
           SectionCard(
-            title: tr(context).thisDevice,
+            title: 'This device',
             child: Column(
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   minTileHeight: IdLayout.minTouchTarget,
                   leading: const Icon(Icons.badge_outlined),
-                  title: Text(tr(context).deviceName),
+                  title: const Text('Device name'),
                   subtitle: Text(settings.deviceName),
-                  trailing: Icon(
+                  trailing: const Icon(
                     Icons.edit_outlined,
-                    semanticLabel: tr(context).rename,
+                    semanticLabel: 'Rename',
                   ),
                   onTap: () => _editName(context),
                 ),
@@ -193,8 +174,10 @@ class SettingsScreen extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   minTileHeight: IdLayout.minTouchTarget,
                   leading: const Icon(Icons.info_outline),
-                  title: Text(tr(context).aboutApp),
-                  subtitle: Text(tr(context).aboutSubtitle(kAppVersion)),
+                  title: const Text('About Isekai Drop'),
+                  subtitle: const Text(
+                    'Isekai Drop $kAppVersion - build, key, updates, licences',
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -206,72 +189,76 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           SectionCard(
-            title: tr(context).receiving,
+            title: 'Receiving',
             child: Column(
               children: [
                 SettingSwitch(
                   value: settings.acceptFiles,
                   onChanged: (v) => settings.setAcceptFiles(v),
-                  title: tr(context).receiveTrusted,
-                  summary: tr(context).receiveTrustedOff,
-                  info: tr(context).receiveTrustedInfo,
+                  title: 'Receive files from trusted devices',
+                  summary: 'Off: every offer is declined',
+                  info: 'When off, every offer is declined. Unknown devices can never send; they must pair first.',
                 ),
                 SettingSwitch(
                   value: settings.autoReceiveVerified,
                   onChanged: settings.acceptFiles
                       ? (v) => _setAuto(context, v)
                       : null,
-                  title: tr(context).autoReceive,
-                  summary: tr(context).autoReceiveOff,
-                  info: tr(context).autoReceiveInfo,
+                  title: 'Auto-receive from verified devices',
+                  summary: 'Off: you are asked every time (recommended)',
+                  info:
+                      'Off: you are asked every time (recommended). On: only devices marked '
+                      '"Verified" can send without asking. "Trusted" and blocked devices are always asked or refused.',
                 ),
                 SettingSwitch(
                   value: settings.historyFileNames,
                   onChanged: (v) => _setNames(context, v),
-                  title: tr(context).saveNames,
-                  summary: tr(context).saveNamesSummary,
-                  info: tr(context).saveNamesInfo,
+                  title: 'Save file names in History',
+                  summary: 'Kept on this device only',
+                  info: 'Names are kept on this device only and never written to logs. File contents are never saved.',
                 ),
               ],
             ),
           ),
           SectionCard(
-            title: tr(context).connection,
+            title: 'Connection',
             child: Column(
               children: [
                 SettingSwitch(
                   value: settings.visibleOnNetwork,
                   onChanged: (v) => settings.setVisibleOnNetwork(v),
-                  title: tr(context).visible,
-                  summary: tr(context).visibleSummary,
-                  info: tr(context).visibleInfo,
+                  title: 'Visible to nearby devices',
+                  summary: 'Others on your Wi-Fi can find this device',
+                  info:
+                      'Off: this device stops announcing itself (and stops Bonjour). '
+                      'Paired devices and QR/typed-address connections still work.',
                 ),
                 const FastDirectSetting(),
               ],
             ),
           ),
           SectionCard(
-            title: tr(context).security,
+            title: 'Security',
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               minTileHeight: IdLayout.minTouchTarget,
               leading: const Icon(Icons.verified_user_outlined),
-              title: Text(tr(context).trustedDevices),
-              subtitle: Text(tr(context).trustedDevicesSub),
+              title: const Text('Trusted devices'),
+              subtitle: const Text('Check codes, rename, revoke or remove'),
               trailing: const Icon(Icons.chevron_right),
               onTap: onTrusted,
             ),
           ),
           SectionCard(
-            title: tr(context).advanced,
+            title: 'Advanced',
             child: Column(
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   minTileHeight: IdLayout.minTouchTarget,
                   leading: const Icon(Icons.menu_book_outlined),
-                  title: Text(tr(context).helpGuides),
-                  subtitle: Text(tr(context).helpGuidesSub),
+                  title: const Text('Help & guides'),
+                  subtitle: const Text('Hotspot, permissions, troubleshooting'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -283,8 +270,10 @@ class SettingsScreen extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   minTileHeight: IdLayout.minTouchTarget,
                   leading: const Icon(Icons.monitor_heart_outlined),
-                  title: Text(tr(context).diagnostics),
-                  subtitle: Text(tr(context).diagnosticsSub),
+                  title: const Text('Diagnostics'),
+                  subtitle: const Text(
+                    'Connection, link speed, speed test, last error',
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -296,8 +285,10 @@ class SettingsScreen extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   minTileHeight: IdLayout.minTouchTarget,
                   leading: const Icon(Icons.speed),
-                  title: Text(tr(context).benchmarkLog),
-                  subtitle: Text(tr(context).benchmarkSub),
+                  title: const Text('Benchmark log'),
+                  subtitle: const Text(
+                    'Measured runs, median/min/max, CSV export',
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -309,8 +300,10 @@ class SettingsScreen extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   minTileHeight: IdLayout.minTouchTarget,
                   leading: const Icon(Icons.gavel_outlined),
-                  title: Text(tr(context).licencesTitle),
-                  subtitle: Text(tr(context).licencesSub),
+                  title: const Text('Open-source licences'),
+                  subtitle: const Text(
+                    'Full licence texts of included software',
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => showLicensePage(
                     context: context,
@@ -321,7 +314,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           SectionCard(
-            title: tr(context).aboutThisDevice,
+            title: 'About this device',
             child: ListenableBuilder(
               listenable: scope.engine,
               builder: (context, _) {
@@ -329,11 +322,9 @@ class SettingsScreen extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tr(context).engineVersion(e.version)),
+                    Text('Engine: ${e.version}'),
                     Text(
-                      tr(context).receivingPort(
-                        e.listeningPort?.toString() ?? tr(context).notRunning,
-                      ),
+                      'Receiving on port: ${e.listeningPort ?? 'not running'}',
                     ),
                     if (e.startError != null)
                       Text(
@@ -342,28 +333,25 @@ class SettingsScreen extends StatelessWidget {
                           color: Theme.of(context).colorScheme.error,
                         ),
                       ),
+                    Text('Discovery: ${e.discoveryError ?? 'on'}'),
+                    Text('Nearby devices seen: ${e.nearby.length}'),
+                    Text('Trusted devices: ${e.trustedDevices.length}'),
+                    Text('Device key: ${shortFingerprint(e.myFingerprint)}'),
                     Text(
-                      tr(context).discoveryState(
-                        e.discoveryError ?? tr(context).discoveryOn,
-                      ),
+                      e.secureStorageNote ??
+                          'Device key: kept in secure storage',
                     ),
-                    Text(tr(context).nearbySeen('${e.nearby.length}')),
+                    Text('Received files go to: ${e.receiveLocationNote}'),
+                    const Text(
+                      'Encryption: TLS 1.3 with both devices\' keys checked.',
+                    ),
                     Text(
-                      tr(context).trustedCount('${e.trustedDevices.length}'),
+                      'History entries: ${e.history?.entries.length ?? 'unavailable'}',
                     ),
-                    Text(
-                      tr(context).deviceKey(shortFingerprint(e.myFingerprint)),
+                    const Text(
+                      'Isekai Drop itself has no analytics, no cloud, no crash reporting. '
+                      'On Android the QR scanner (Google ML Kit) sends Google its own usage metrics - see Privacy.',
                     ),
-                    Text(e.secureStorageNote ?? tr(context).deviceKeySecure),
-                    Text(tr(context).receivedGoTo(e.receiveLocationNote)),
-                    Text(tr(context).encryptionNote),
-                    Text(
-                      tr(context).historyEntries(
-                        e.history?.entries.length.toString() ??
-                            tr(context).unavailable,
-                      ),
-                    ),
-                    Text(tr(context).noAnalytics),
                   ],
                 );
               },

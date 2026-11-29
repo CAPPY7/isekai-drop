@@ -21,21 +21,20 @@ import 'screens/home_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/trusted_screen.dart';
 import 'theme/design_tokens.dart';
-import '../l10n/l10n.dart';
 
 class _Dest {
   const _Dest(this.label, this.icon, this.selectedIcon);
-  final String Function(AppLocalizations) label;
+  final String label;
   final IconData icon;
   final IconData selectedIcon;
 }
 
-final _dests = [
-  _Dest((l) => l.navHome, Icons.home_outlined, Icons.home),
-  _Dest((l) => l.navSend, Icons.upload_file_outlined, Icons.upload_file),
-  _Dest((l) => l.navConnect, Icons.qr_code_2_outlined, Icons.qr_code_2),
-  _Dest((l) => l.navHistory, Icons.history_outlined, Icons.history),
-  _Dest((l) => l.navSettings, Icons.settings_outlined, Icons.settings),
+const _dests = [
+  _Dest('Home', Icons.home_outlined, Icons.home),
+  _Dest('Send', Icons.upload_file_outlined, Icons.upload_file),
+  _Dest('Connect', Icons.qr_code_2_outlined, Icons.qr_code_2),
+  _Dest('History', Icons.history_outlined, Icons.history),
+  _Dest('Settings', Icons.settings_outlined, Icons.settings),
 ];
 
 /// Main frame. Phone/tablet: bottom bar. Desktop: side rail (separate layout).
@@ -178,10 +177,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         return AlertDialog(
           title: Text(
             pairing
-                ? tr(context).askPairTitle(r.peerName)
+                ? 'Accept ${r.peerName}?'
                 : isText
-                ? tr(context).askTextTitle(r.peerName)
-                : tr(context).askFilesTitle(r.peerName),
+                ? '${r.peerName} wants to send you a text'
+                : '${r.peerName} wants to send you files',
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -191,36 +190,34 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                   ? [
                       // E1: the text itself is shown only after Accept.
                       Text(
-                        tr(context).askTextBody(
-                          '${r.textBody?.characters.length ?? 0}',
-                          platformLabel(r.peerPlatform),
-                          r.peerName,
-                        ),
+                        'A short text (${r.textBody?.characters.length ?? 0} '
+                        'characters) from ${platformLabel(r.peerPlatform)} '
+                        'device "${r.peerName}". It is shown after you accept.',
                       ),
                     ]
                   : pairing
                   ? [
                       Text(
                         r.offerCount > 0
-                            ? tr(context).askPairWithFiles(
-                                platformLabel(r.peerPlatform),
-                                r.peerName,
-                                '${r.offerCount}',
-                                formatBytes(r.totalBytes),
-                              )
-                            : tr(context).askPairConnect(
-                                platformLabel(r.peerPlatform),
-                                r.peerName,
-                              ),
+                            ? '${platformLabel(r.peerPlatform)} device "${r.peerName}" wants to send you '
+                                  '${r.offerCount} file(s), ${formatBytes(r.totalBytes)}.'
+                            : '${platformLabel(r.peerPlatform)} device "${r.peerName}" wants to connect.',
                       ),
                       for (final n in r.fileNames.take(3))
                         Text('- $n', overflow: TextOverflow.ellipsis),
                       const SizedBox(height: IdSpacing.sm),
-                      Text(tr(context).askPairHelp),
+                      const Text(
+                        'Accept to pair: both devices remember each other, so '
+                        'next time files go straight to the usual question. '
+                        'If you did not start this, tap Decline.',
+                      ),
                       if (r.replacesName != null) ...[
                         const SizedBox(height: IdSpacing.sm),
                         Text(
-                          tr(context).askReplaces(r.replacesName ?? ''),
+                          'You paired a device named "${r.replacesName}" before, '
+                          'with a different key. This is probably that device after '
+                          'Isekai Drop was reinstalled or reset on it. Accept only '
+                          'if that is true; accepting replaces the old pairing.',
                           key: const ValueKey('pair-replaces'),
                           style: TextStyle(
                             color: idStatus(context).warning,
@@ -231,7 +228,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       if (r.keyChanged) ...[
                         const SizedBox(height: IdSpacing.sm),
                         Text(
-                          tr(context).askKeyWarning,
+                          'WARNING: a device with this id was paired before with a DIFFERENT key. '
+                          'Accept only if you reinstalled or reset Isekai Drop on it. '
+                          'Accepting replaces the old key.',
                           style: TextStyle(
                             color: idStatus(context).danger,
                             fontWeight: FontWeight.w700,
@@ -240,7 +239,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       ],
                       const SizedBox(height: IdSpacing.md),
                       Text(
-                        tr(context).askCodeCheck,
+                        'Optional check: the other screen shows the same code',
                         style: Theme.of(c).textTheme.bodySmall,
                       ),
                       SelectableText(
@@ -253,25 +252,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     ]
                   : [
                       Text(
-                        tr(context).filesAndSize(
-                          '${r.fileNames.length}',
-                          formatBytes(r.totalBytes),
-                        ),
+                        '${r.fileNames.length} file(s) · ${formatBytes(r.totalBytes)}',
                         style: Theme.of(c).textTheme.titleMedium,
                       ),
                       Text(
-                        tr(context).askFromTrusted(
-                          platformLabel(r.peerPlatform),
-                          r.peerName,
-                        ),
+                        'From trusted ${platformLabel(r.peerPlatform)} device "${r.peerName}".',
                       ),
                       const SizedBox(height: IdSpacing.sm),
                       if (r.resumeBytes > 0)
-                        Text(tr(context).askResume(formatBytes(r.resumeBytes))),
+                        Text(
+                          'Continues an interrupted transfer: ${formatBytes(r.resumeBytes)} are already here.',
+                        ),
                       for (final n in r.fileNames.take(5))
                         Text('- $n', overflow: TextOverflow.ellipsis),
                       if (r.fileNames.length > 5)
-                        Text(tr(context).andMore('${r.fileNames.length - 5}')),
+                        Text('...and ${r.fileNames.length - 5} more'),
                       // D3: only for a VERIFIED device (code compared).
                       if (r.peerVerified)
                         StatefulBuilder(
@@ -283,8 +278,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                             value: r.alwaysAllow,
                             onChanged: (v) =>
                                 set(() => r.alwaysAllow = v ?? false),
-                            title: Text(tr(context).askAlwaysAllow),
-                            subtitle: Text(tr(context).askAlwaysAllowHelp),
+                            title: const Text('Always allow this device'),
+                            subtitle: const Text(
+                              'Files from it are received without this '
+                              'question. Turn off in Settings > Trusted devices.',
+                            ),
                           ),
                         ),
                     ],
@@ -308,7 +306,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     ),
                     onPressed: () => Navigator.pop(c, false),
                     icon: const Icon(Icons.close),
-                    label: Text(tr(context).decline),
+                    label: const Text('Decline'),
                   ),
                 ),
                 const SizedBox(width: IdSpacing.md),
@@ -320,7 +318,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     ),
                     onPressed: () => Navigator.pop(c, true),
                     icon: const Icon(Icons.check),
-                    label: Text(tr(context).accept),
+                    label: const Text('Accept'),
                   ),
                 ),
               ],
@@ -337,7 +335,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                   ),
                   onPressed: () => Navigator.pop(c, 'block'),
                   icon: const Icon(Icons.block),
-                  label: Text(tr(context).blockDevice),
+                  label: const Text('Block this device'),
                 ),
               ),
           ],
@@ -348,8 +346,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final ok = answer == true;
     if (r.decided) {
       if (r.expired && mounted) {
-        ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text(tr(context).requestExpired)));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text('Request expired - nobody answered in time.'),
+          ),
+        );
       }
       return;
     }
@@ -373,8 +374,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     } else if (answer == 'block') {
       r.block();
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text(tr(context).blockedNote)));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text('Blocked. Unblock it in Settings > Trusted devices.'),
+          ),
+        );
       }
     } else {
       r.decline();
@@ -419,9 +423,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           SettingsScreen(onTrusted: _openTrusted),
         ];
         final body = IndexedStack(index: _index, children: pages);
-        final title = _index == 0
-            ? 'Isekai Drop'
-            : _dests[_index].label(tr(context));
+        final title = _index == 0 ? 'Isekai Drop' : _dests[_index].label;
 
         // Back on any tab except Home goes to Home first.
         return PopScope(
@@ -440,13 +442,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                         labelType: c.maxWidth >= 1200
                             ? NavigationRailLabelType.none
                             : NavigationRailLabelType.all,
-                        leading: Padding(
+                        leading: const Padding(
                           padding: EdgeInsets.symmetric(vertical: IdSpacing.md),
                           child: Icon(
                             Icons.water_drop_rounded,
                             color: IdColors.accentPurple,
                             size: 36,
-                            semanticLabel: tr(context).appTitle,
+                            semanticLabel: 'Isekai Drop',
                           ),
                         ),
                         destinations: [
@@ -454,7 +456,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                             NavigationRailDestination(
                               icon: Icon(d.icon),
                               selectedIcon: Icon(d.selectedIcon),
-                              label: Text(d.label(tr(context))),
+                              label: Text(d.label),
                             ),
                         ],
                       ),
@@ -479,7 +481,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                         NavigationDestination(
                           icon: Icon(d.icon),
                           selectedIcon: Icon(d.selectedIcon),
-                          label: d.label(tr(context)),
+                          label: d.label,
                         ),
                     ],
                   ),
