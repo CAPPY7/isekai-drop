@@ -88,7 +88,7 @@ Only permissive licences (Apache 2.0, MIT, BSD or similar) are allowed.
 | flutter, flutter_web_plugins, sky_engine | Flutter SDK 3.47.7 | BSD-3-Clause (part of the Flutter SDK row above) |
 | Apple frameworks (Network/NetService, UIKit) and Android platform APIs (NsdManager, MediaStore, WifiManager) | OS | Part of the operating system, not shipped by us |
 
-Licence check: regenerated 29 Nov 2026 (0.12.2, E2r) from `flutter pub deps --no-dev`: 77 packages including the SDK packages flutter, flutter_web_plugins and sky_engine. intl, clock and flutter_localizations (added in 0.12.1) were removed again; all other package versions are the same as in the 0.12.0 check, where each licence was classified from the package's own LICENSE file. Result: only MIT, BSD-2/3-Clause and Apache-2.0. **No GPL / LGPL / AGPL / MPL.**
+Licence check: regenerated 29 Nov 2026 (0.12.2, F6) from `flutter pub deps --no-dev`: 77 packages = the 74 rows above plus the SDK packages flutter, flutter_web_plugins and sky_engine (intl, clock and flutter_localizations from 0.12.1 were removed again). All 74 licences were re-classified the same day from each package's own LICENSE file in the pub cache; every one matches the table. test/f_docs/f6_notices_test.dart checks the list, versions and count against `flutter pub deps --no-dev` and pubspec.lock. Result: only MIT, BSD-2/3-Clause and Apache-2.0. **No GPL / LGPL / AGPL / MPL.**
 `file_picker` was rejected in Phase 2 (its Linux part needs `dbus`, MPL-2.0).
 Full licence texts are shown in the app (Flutter's built-in licence page).
 
