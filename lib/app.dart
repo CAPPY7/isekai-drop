@@ -11,6 +11,7 @@ import 'ui/diag_report.dart' show kAppVersion;
 import 'ui/screens/onboarding_screen.dart';
 import 'ui/shell.dart';
 import 'ui/theme/app_theme.dart';
+import 'ui/theme/portal_background.dart';
 import 'ui/ui_env.dart';
 
 class IsekaiDropApp extends StatelessWidget {
@@ -50,6 +51,17 @@ class IsekaiDropApp extends StatelessWidget {
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),
             themeMode: settings.themeMode,
+            builder: (context, child) => Stack(
+              children: [
+                const Positioned.fill(child: PortalGlow()),
+                Theme(
+                  data: Theme.of(context).copyWith(
+                    scaffoldBackgroundColor: Colors.transparent,
+                  ),
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ],
+            ),
             home: showOnboarding && !settings.onboardingDone
                 ? OnboardingScreen(onDone: settings.markOnboardingDone)
                 : const AppShell(),
@@ -118,8 +130,20 @@ class StartupErrorApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
+    theme: AppTheme.dark(),
     darkTheme: AppTheme.dark(),
     themeMode: ThemeMode.dark,
+    builder: (context, child) => Stack(
+      children: [
+        const Positioned.fill(child: PortalGlow()),
+        Theme(
+          data: Theme.of(context).copyWith(
+            scaffoldBackgroundColor: Colors.transparent,
+          ),
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ],
+    ),
     home: Scaffold(
       body: SafeArea(
         child: Center(

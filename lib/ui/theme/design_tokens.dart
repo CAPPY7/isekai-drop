@@ -2,46 +2,107 @@ import 'package:flutter/material.dart';
 
 /// Design tokens: the single source of colours, spacing, radii and type
 /// sizes for Isekai Drop. Screens must use these instead of raw numbers.
+///
+/// Portal look (0.12.3): dark navy or pale lavender, glass cards, and a
+/// purple-to-cyan brand gradient. Token names are unchanged.
 class IdColors {
   IdColors._();
 
-  // Brand accents (original Isekai Drop palette).
-  static const Color accentBlue = Color(0xFF3B5BDB);
-  static const Color accentPurple = Color(0xFF7C3AED);
-  static const Color accentGlow = Color(0xFF8EA2FF);
+  // Brand. Dark gradient starts at accentPurple; light gradient at accentBlue.
+  // accentGlow is the dark-theme link colour (also colorScheme.primary).
+  static const Color accentBlue = Color(0xFF5B3DF5);
+  static const Color accentPurple = Color(0xFF7C5CFF);
+  static const Color accentGlow = Color(0xFF8FA2FF);
+
+  /// Light-theme link / primary. Dark enough for white button text (7.8:1).
+  static const Color linkLight = Color(0xFF4A2FD8);
+
+  /// Light-theme gradient end. Darker than the design's #0A8FC4 (3.7:1)
+  /// so white text stays at least 4.5:1 (#0878A6 is 4.9:1).
+  static const Color gradientCyanLight = Color(0xFF0878A6);
 
   // Dark surfaces.
-  static const Color darkBackground = Color(0xFF0B0D17);
-  static const Color darkSurface = Color(0xFF141726);
-  static const Color darkSurfaceRaised = Color(0xFF1C2033);
-  static const Color darkOnSurface = Color(0xFFE8EAF6);
-  // 0.11.0: lighter grey (9.2:1 on darkSurface, was 6.9:1) so small
-  // description text is easy to read. WCAG AA needs 4.5:1.
-  static const Color darkOnSurfaceMuted = Color(0xFFB4BAD3);
+  static const Color darkBackground = Color(0xFF07080F);
+  static const Color darkSurface = Color(0xFF16182A);
+  static const Color darkSurfaceRaised = Color(0xFF1A1D33);
+  static const Color darkOnSurface = Color(0xFFEEF0FF);
+  static const Color darkOnSurfaceMuted = Color(0xFFA9AFCB);
 
   // Light surfaces.
-  static const Color lightBackground = Color(0xFFF5F6FB);
-  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightBackground = Color(0xFFEDEFF8);
+  static const Color lightSurface = Color(0xFFF7F8FC);
   static const Color lightOnSurface = Color(0xFF141726);
-  static const Color lightOnSurfaceMuted = Color(0xFF5B6178);
+  static const Color lightOnSurfaceMuted = Color(0xFF4F5670);
 
-  // 0.11.0: status colours for the light theme (text on white >= 4.5:1;
-  // the bright dark-theme ones were 1.9-3.9:1 on white).
+  // Status colours (unchanged: they still clear 4.5:1 on the new surfaces).
   static const Color lightSuccess = Color(0xFF166B3E);
   static const Color lightWarning = Color(0xFF8A5A00);
   static const Color lightDanger = Color(0xFFC62828);
-
-  // Status colours.
   static const Color success = Color(0xFF2FBF71);
   static const Color warning = Color(0xFFF5A524);
-  // 0.11.0: lighter red (5.8:1 on darkSurfaceRaised, was 4.1:1).
   static const Color danger = Color(0xFFFF6B6F);
+
+  /// Small "ready" dots on the status pill (not used as text).
+  static const Color readyDot = Color(0xFF3DDC97);
+  static const Color readyDotLight = Color(0xFF13824F);
 
   static const LinearGradient brandGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [accentBlue, accentPurple],
+    colors: [accentPurple, Color(0xFF28D7FF)],
   );
+
+  static const LinearGradient brandGradientLight = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [accentBlue, gradientCyanLight],
+  );
+
+  static LinearGradient gradientFor(Brightness brightness) =>
+      brightness == Brightness.dark ? brandGradient : brandGradientLight;
+
+  /// Text on the brand gradient. Dark theme uses near-black (white fails
+  /// on the cyan end). Light theme uses white (cyan end was darkened).
+  static Color onGradient(Brightness brightness) =>
+      brightness == Brightness.dark ? darkBackground : Colors.white;
+
+  static Color glass(Brightness b) => IdGlass.fill(b);
+  static Color glassBorder(Brightness b) => IdGlass.border(b);
+  static LinearGradient gradient(Brightness b) => gradientFor(b);
+  static Color ring(Brightness b) =>
+      b == Brightness.dark ? const Color(0xFF5B6290) : const Color(0xFF8D93B0);
+  static Color deviceFill(Brightness b) =>
+      b == Brightness.dark ? const Color(0xFF14172A) : Colors.white;
+  static Color portalFill(Brightness b) =>
+      b == Brightness.dark ? const Color(0xFF0D0F1D) : Colors.white;
+  static const Color accentCyan = Color(0xFF28D7FF);
+  static Color ready(Brightness b) =>
+      b == Brightness.dark ? readyDot : readyDotLight;
+}
+
+/// Glass fills. Translucent values are for painting on top of [PortalGlow].
+/// [solid] is the opaque equivalent used by dialogs and the contrast tokens.
+class IdGlass {
+  IdGlass._();
+
+  static Color fill(Brightness b) => b == Brightness.dark
+      ? const Color(0x0EFFFFFF) // white 5.5%
+      : const Color(0xB8FFFFFF); // white 72%
+
+  static Color inner(Brightness b) => b == Brightness.dark
+      ? const Color(0x0AFFFFFF) // white 4%
+      : const Color(0xCCFFFFFF); // white 80%
+
+  static Color border(Brightness b) => b == Brightness.dark
+      ? const Color(0x1CFFFFFF) // white 11%
+      : const Color(0x1F141726); // rgba(20, 23, 38, 0.12)
+
+  static Color solid(Brightness b) =>
+      b == Brightness.dark ? IdColors.darkSurface : IdColors.lightSurface;
+
+  static Color navFill(Brightness b) => b == Brightness.dark
+      ? const Color(0xD914172A) // rgba(20, 23, 42, 0.85)
+      : const Color(0xD9FFFFFF);
 }
 
 class IdSpacing {
@@ -52,23 +113,44 @@ class IdSpacing {
   static const double lg = 24;
   static const double xl = 32;
   static const double xxl = 48;
+
+  /// Card gap and inner padding from the portal design.
+  static const double cardGap = 12;
+  static const double gap = cardGap;
+  static const double cardPad = 14;
+  static const double panelPad = 20;
 }
 
 class IdRadii {
   IdRadii._();
   static const double sm = 8;
-  static const double md = 14;
-  static const double lg = 20;
+  static const double md = 16;
+  static const double lg = 24;
   static const double pill = 999;
+
+  static const double card = 18;
+  static const double panel = 24;
+  static const double xl = panel;
+  static const double navPhone = 34;
+  static const double navDesktop = 32;
+  static const double button = 28;
+  static const double iconBox = 14;
+}
+
+class IdFonts {
+  IdFonts._();
+  static const String display = 'Space Grotesk';
+  static const String body = 'Inter';
 }
 
 class IdTypeSizes {
   IdTypeSizes._();
-  static const double caption = 13;
-  static const double body = 15;
+  static const double caption = 12;
+  static const double body = 14;
   static const double title = 20;
   static const double headline = 28;
-  static const double display = 36;
+  static const double display = 34;
+  static const double navLabel = 11;
 }
 
 class IdLayout {
@@ -133,3 +215,14 @@ class IdStatusColors extends ThemeExtension<IdStatusColors> {
 /// Status colours for [context] (dark set when the theme has none).
 IdStatusColors idStatus(BuildContext context) =>
     Theme.of(context).extension<IdStatusColors>() ?? IdStatusColors.dark;
+
+/// Filled button that stays the error colour. The theme's filled button is
+/// the brand gradient, so a plain backgroundColor would be covered.
+ButtonStyle idDangerButton(ColorScheme scheme) => FilledButton.styleFrom(
+  backgroundColor: scheme.error,
+  foregroundColor: scheme.onError,
+  minimumSize: const Size(48, IdLayout.minTouchTarget),
+).copyWith(
+  backgroundBuilder: (context, states, child) =>
+      ColoredBox(color: scheme.error, child: child),
+);
