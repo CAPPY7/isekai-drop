@@ -30,11 +30,11 @@ class _Dest {
 }
 
 const _dests = [
-  _Dest('Home', Icons.home_outlined, Icons.home),
-  _Dest('Send', Icons.upload_file_outlined, Icons.upload_file),
-  _Dest('Connect', Icons.qr_code_2_outlined, Icons.qr_code_2),
-  _Dest('History', Icons.history_outlined, Icons.history),
-  _Dest('Settings', Icons.settings_outlined, Icons.settings),
+  _Dest('Home', Icons.home_outlined, Icons.home_outlined),
+  _Dest('Send', Icons.upload_file_outlined, Icons.upload_file_outlined),
+  _Dest('Connect', Icons.qr_code_2_outlined, Icons.qr_code_2_outlined),
+  _Dest('History', Icons.history_outlined, Icons.history_outlined),
+  _Dest('Settings', Icons.settings_outlined, Icons.settings_outlined),
 ];
 
 /// Main frame. Phone/tablet: bottom bar. Desktop: side rail (separate layout).
@@ -402,6 +402,40 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   void _go(int i) => setState(() => _index = i);
 
+  Widget _selectedGlyph(IconData icon, {required bool wide}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: wide ? 48 : 52,
+      height: wide ? 48 : 32,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        gradient: IdColors.gradientFor(
+          dark ? Brightness.dark : Brightness.light,
+        ),
+        borderRadius: BorderRadius.circular(wide ? IdRadii.iconBox : 16),
+      ),
+      child: IconTheme(
+        data: const IconThemeData(color: Colors.white, size: 22),
+        child: Icon(icon),
+      ),
+    );
+  }
+
+  Widget _navPill({required Widget child}) {
+    final b = Theme.of(context).brightness;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: IdGlass.navFill(b),
+        borderRadius: BorderRadius.circular(IdRadii.navPhone),
+        border: Border.all(color: IdGlass.border(b)),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(IdRadii.navPhone),
+        child: child,
+      ),
+    );
+  }
+
   void _openTrusted() => Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => const TrustedDevicesScreen()));
@@ -424,6 +458,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         ];
         final body = IndexedStack(index: _index, children: pages);
         final title = _index == 0 ? 'Isekai Drop' : _dests[_index].label;
+        final bigText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
 
         // Back on any tab except Home goes to Home first.
         return PopScope(
@@ -433,36 +468,38 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           },
           child: desktop
               ? Scaffold(
+                  backgroundColor: Colors.transparent,
                   body: Row(
                     children: [
-                      NavigationRail(
-                        extended: c.maxWidth >= 1200,
-                        selectedIndex: _index,
-                        onDestinationSelected: _go,
-                        labelType: c.maxWidth >= 1200
-                            ? NavigationRailLabelType.none
-                            : NavigationRailLabelType.all,
-                        leading: const Padding(
-                          padding: EdgeInsets.symmetric(vertical: IdSpacing.md),
-                          child: Icon(
-                            Icons.water_drop_rounded,
-                            color: IdColors.accentPurple,
-                            size: 36,
-                            semanticLabel: 'Isekai Drop',
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
+                        child: Center(
+                          child: _navPill(
+                            child: NavigationRail(
+                              backgroundColor: Colors.transparent,
+                              selectedIndex: _index,
+                              onDestinationSelected: _go,
+                              labelType: NavigationRailLabelType.none,
+                              minWidth: 72,
+                              groupAlignment: 0,
+                              useIndicator: false,
+                              destinations: [
+                                for (final d in _dests)
+                                  NavigationRailDestination(
+                                    icon: Icon(d.icon),
+                                    selectedIcon: bigText
+                                        ? Icon(d.icon)
+                                        : _selectedGlyph(d.icon, wide: true),
+                                    label: Text(d.label),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                        destinations: [
-                          for (final d in _dests)
-                            NavigationRailDestination(
-                              icon: Icon(d.icon),
-                              selectedIcon: Icon(d.selectedIcon),
-                              label: Text(d.label),
-                            ),
-                        ],
                       ),
-                      const VerticalDivider(width: 1),
                       Expanded(
                         child: Scaffold(
+                          backgroundColor: Colors.transparent,
                           appBar: AppBar(title: Text(title)),
                           body: body,
                         ),
@@ -471,19 +508,31 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                   ),
                 )
               : Scaffold(
+                  backgroundColor: Colors.transparent,
                   appBar: AppBar(title: Text(title)),
                   body: body,
-                  bottomNavigationBar: NavigationBar(
-                    selectedIndex: _index,
-                    onDestinationSelected: _go,
-                    destinations: [
-                      for (final d in _dests)
-                        NavigationDestination(
-                          icon: Icon(d.icon),
-                          selectedIcon: Icon(d.selectedIcon),
-                          label: d.label,
+                  bottomNavigationBar: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: _navPill(
+                        child: NavigationBar(
+                          selectedIndex: _index,
+                          onDestinationSelected: _go,
+                          height: bigText ? null : 68,
+                          destinations: [
+                            for (final d in _dests)
+                              NavigationDestination(
+                                icon: Icon(d.icon),
+                                selectedIcon: bigText
+                                    ? Icon(d.icon)
+                                    : _selectedGlyph(d.icon, wide: false),
+                                label: d.label,
+                              ),
+                          ],
                         ),
-                    ],
+                      ),
+                    ),
                   ),
                 ),
         );
