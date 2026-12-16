@@ -3,7 +3,7 @@
 A free, private app for sending files **directly** between your own devices
 (and friends' and family's). No cloud upload, no accounts, no ads.
 
-**Status: 0.12.2 test build (not a public release).** Encrypted direct transfers on the same Wi-Fi or hotspot, one-tap pairing (optional 16-digit code or QR check), files and folders, pause/resume, resume after an interruption, trusted and blocked devices, real history, a benchmark log, text/link sending (since 0.12.1), Android share sheet and background transfers with a notification (since 0.12.0), Settings > About. English only. Most of this is checked only by automatic tests on the build computer; see docs/DEVICE_TEST_CHECKLIST.md, docs/ACCEPTANCE.md and docs/AUDIT.md. Nothing has been benchmarked against LocalSend yet (docs/BENCHMARK_PLAN.md).
+**Status: 0.12.3 test build (not a public release).** Encrypted direct transfers on the same Wi-Fi or hotspot, one-tap pairing (optional 16-digit code or QR check), files and folders, pause/resume, resume after an interruption, trusted and blocked devices, real history, a benchmark log, text/link sending (since 0.12.1), Android share sheet and background transfers with a notification (since 0.12.0), Settings > About. English only. The look was updated in 0.12.3 (portal theme). Most of this is checked only by automatic tests on the build computer; see docs/DEVICE_TEST_CHECKLIST.md, docs/ACCEPTANCE.md and docs/AUDIT.md. Nothing has been benchmarked against LocalSend yet (docs/BENCHMARK_PLAN.md).
 
 ## What works where (honest limits)
 | Platform | Install | Finds others | Others find it | Limits |

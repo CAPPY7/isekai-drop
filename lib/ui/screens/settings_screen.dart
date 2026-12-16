@@ -96,10 +96,7 @@ class SettingsScreen extends StatelessWidget {
             child: const Text('Keep old names'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
+            style: idDangerButton(Theme.of(context).colorScheme),
             onPressed: () => Navigator.pop(c, 'delete'),
             child: const Text('Delete old names'),
           ),

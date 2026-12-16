@@ -11,6 +11,7 @@ import '../pairing_flow.dart' show runCodeCheckedSend;
 import '../shell_nav.dart';
 import 'benchmark_screen.dart' show saveJobAsBenchmark;
 import '../theme/design_tokens.dart';
+import '../theme/progress_bar.dart';
 import '../widgets/common.dart';
 import '../widgets/transfer_parts.dart';
 import '../widgets/wifi_band.dart';
@@ -299,19 +300,16 @@ class _TransferScreenState extends State<TransferScreen> {
                     ),
                     const SizedBox(height: IdSpacing.sm),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(IdRadii.pill),
+                      borderRadius: BorderRadius.circular(3),
                       child: job.state == JobState.waiting
-                          ? const LinearProgressIndicator(minHeight: 12)
+                          ? const IdProgressBar()
                           : TweenAnimationBuilder<double>(
                               // Spec E24: progress glides, not jumps.
                               tween: Tween(end: job.progress),
                               duration: still
                                   ? Duration.zero
                                   : const Duration(milliseconds: 400),
-                              builder: (_, v, _) => LinearProgressIndicator(
-                                value: v,
-                                minHeight: 12,
-                              ),
+                              builder: (_, v, _) => IdProgressBar(value: v),
                             ),
                     ),
                   ],

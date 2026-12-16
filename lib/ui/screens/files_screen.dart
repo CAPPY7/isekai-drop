@@ -288,7 +288,7 @@ class _FilesScreenState extends State<FilesScreen> {
         const SizedBox(height: IdSpacing.sm),
         FilledButton.icon(
           style: FilledButton.styleFrom(
-            minimumSize: const Size(200, IdLayout.minTouchTarget),
+            minimumSize: const Size.fromHeight(56),
           ),
           onPressed: _picking ? null : _pick,
           icon: _picking
@@ -379,7 +379,7 @@ class _FilesScreenState extends State<FilesScreen> {
         final sendButton = FilledButton.icon(
           key: const ValueKey('send-button'),
           style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(IdLayout.minTouchTarget),
+            minimumSize: const Size.fromHeight(56),
           ),
           onPressed: !ready
               ? null
