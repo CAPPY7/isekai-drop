@@ -35,32 +35,79 @@ class HomeScreen extends StatelessWidget {
       listenable: engine,
       builder: (context, _) {
         final ready = engine.startError == null && engine.listeningPort != null;
-        return PageBody(
-          children: [
+        final scheme = Theme.of(context).colorScheme;
+        final b = Theme.of(context).brightness;
+        final session = engine.jobs.isNotEmpty
+            ? SectionCard(
+                title: 'Transfers this session',
+                trailing: engine.jobs.any((j) => !j.isActive)
+                    ? TextButton(
+                        onPressed: engine.clearFinishedJobs,
+                        child: const Text('Clear finished'),
+                      )
+                    : null,
+                child: Column(
+                  children: [
+                    for (final j in engine.jobs.take(8))
+                      ListenableBuilder(
+                        listenable: j,
+                        builder: (context, _) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          minTileHeight: IdLayout.minTouchTarget,
+                          leading: Icon(
+                            j.direction == JobDirection.sending
+                                ? Icons.north_east
+                                : Icons.south_west,
+                          ),
+                          title: Text(
+                            '${j.direction == JobDirection.sending ? 'To' : 'From'} ${j.peerName}',
+                          ),
+                          subtitle: Text(
+                            '${jobStatusLabel(j)} - ${(j.progress * 100).round()}% of ${formatBytes(j.totalBytes)}'
+                            '${j.state == JobState.failed && j.message != null ? '\n${j.message}' : ''}',
+                          ),
+                          trailing: j.canRetry
+                              ? TextButton(
+                                  onPressed: () => engine.retry(j),
+                                  child: const Text('Retry'),
+                                )
+                              : null,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => TransferScreen(job: j),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              )
+            : null;
+        final children = <Widget>[
             // 0.11.0 (spec B10): network status first.
             NetworkStatusLine(load: networkLoad),
             Container(
               padding: const EdgeInsets.all(IdSpacing.lg),
               decoration: BoxDecoration(
-                gradient: IdColors.brandGradient,
-                borderRadius: BorderRadius.circular(IdRadii.lg),
+                color: IdColors.glass(b),
+                borderRadius: BorderRadius.circular(IdRadii.xl),
+                border: Border.all(color: IdColors.glassBorder(b)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     ready ? 'Ready' : 'Not ready',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: IdTypeSizes.headline,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
+                  const SizedBox(height: IdSpacing.xs),
                   Text(
                     ready
                         ? 'Keep Isekai Drop open to receive. You will always be asked first.'
                         : (engine.startError ?? 'Starting...'),
-                    style: const TextStyle(color: Colors.white),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: IdSpacing.md),
                   // 0.11.0 (spec A3): one primary action (Send) and one
@@ -72,9 +119,7 @@ class HomeScreen extends StatelessWidget {
                     children: [
                       FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: IdColors.accentBlue,
-                          minimumSize: const Size(140, IdLayout.minTouchTarget),
+                          minimumSize: const Size(140, 56),
                         ),
                         onPressed: onSend,
                         icon: const Icon(Icons.upload_rounded),
@@ -82,8 +127,6 @@ class HomeScreen extends StatelessWidget {
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white),
                           minimumSize: const Size(140, IdLayout.minTouchTarget),
                         ),
                         onPressed: onConnect,
@@ -95,7 +138,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: IdSpacing.md),
+            const SizedBox(height: IdSpacing.gap),
             if (engine.interruptedSends.isNotEmpty)
               SectionCard(
                 title: 'Interrupted sends',
@@ -160,51 +203,9 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
-            if (engine.jobs.isNotEmpty)
-              SectionCard(
-                title: 'Transfers this session',
-                trailing: engine.jobs.any((j) => !j.isActive)
-                    ? TextButton(
-                        onPressed: engine.clearFinishedJobs,
-                        child: const Text('Clear finished'),
-                      )
-                    : null,
-                child: Column(
-                  children: [
-                    for (final j in engine.jobs.take(8))
-                      ListenableBuilder(
-                        listenable: j,
-                        builder: (context, _) => ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          minTileHeight: IdLayout.minTouchTarget,
-                          leading: Icon(
-                            j.direction == JobDirection.sending
-                                ? Icons.north_east
-                                : Icons.south_west,
-                          ),
-                          title: Text(
-                            '${j.direction == JobDirection.sending ? 'To' : 'From'} ${j.peerName}',
-                          ),
-                          subtitle: Text(
-                            '${jobStatusLabel(j)} - ${(j.progress * 100).round()}% of ${formatBytes(j.totalBytes)}'
-                            '${j.state == JobState.failed && j.message != null ? '\n${j.message}' : ''}',
-                          ),
-                          trailing: j.canRetry
-                              ? TextButton(
-                                  onPressed: () => engine.retry(j),
-                                  child: const Text('Retry'),
-                                )
-                              : null,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => TransferScreen(job: j),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+            if (session != null &&
+                MediaQuery.sizeOf(context).width < 1040)
+              session,
             if (engine.secureStorageNote?.contains('NEW key') ?? false)
               SectionCard(
                 key: const ValueKey('own-key-new'),
@@ -259,21 +260,17 @@ class HomeScreen extends StatelessWidget {
               title: 'Nearby devices',
               child: engine.nearby.isEmpty
                   ? DiscoveryHint(engine: engine)
-                  : Column(
-                      children: [
-                        for (final d in engine.nearby)
-                          NearbyTile(
-                            device: d,
-                            onTap: () => trustOfNearby(d).canSend
-                                ? onSend()
-                                : startPairingFlow(
-                                    context,
-                                    d.host,
-                                    d.port,
-                                    peerName: d.name,
-                                  ),
-                          ),
-                      ],
+                  : NearbyDevicesView(
+                      devices: engine.nearby,
+                      onSend: onSend,
+                      onTap: (d) => trustOfNearby(d).canSend
+                          ? onSend()
+                          : startPairingFlow(
+                              context,
+                              d.host,
+                              d.port,
+                              peerName: d.name,
+                            ),
                     ),
             ),
             // 0.11.0: hidden while empty (pairing lives in the Connect tab).
@@ -309,8 +306,22 @@ class HomeScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),
-          ],
-        );
+        ];
+        final panel = session;
+        if (panel != null && MediaQuery.sizeOf(context).width >= 1040) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, IdSpacing.lg, IdSpacing.lg),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: PageBody(maxWidth: 720, children: children)),
+                const SizedBox(width: IdSpacing.lg),
+                SizedBox(width: 320, child: ListView(children: [panel])),
+              ],
+            ),
+          );
+        }
+        return PageBody(children: children);
       },
     );
   }
