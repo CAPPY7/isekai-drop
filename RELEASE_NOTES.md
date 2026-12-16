@@ -1,3 +1,13 @@
+# Isekai Drop 0.12.3 (DRAFT release notes, test build)
+
+## Changed
+- **New look only.** Dark navy (or pale lavender) background, soft glow, glass cards, Space Grotesk headings and Inter text, a purple-to-cyan main button, and a floating pill for the phone bar and the desktop side bar. Same screens, same buttons, same words.
+- Home can show nearby devices as circles around "Drop to send" when they fit. On a narrow screen, with large text, or with many devices, the old list is used instead. On a wide window, transfers this session sit in a side panel.
+- The main button uses dark text on the dark theme, and a slightly darker cyan in the light theme, so the label stays readable (the design's white-on-cyan did not).
+
+## NOT TESTED
+- Nothing in 0.12.3 was tried on a real phone or computer. Automatic tests ran on the build machine only.
+
 # Isekai Drop 0.12.2 (DRAFT release notes, test build)
 
 ## Changed

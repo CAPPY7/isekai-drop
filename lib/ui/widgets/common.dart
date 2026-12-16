@@ -17,30 +17,38 @@ class SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: IdSpacing.md),
-      child: Padding(
-        padding: const EdgeInsets.all(IdSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium,
+    final b = Theme.of(context).brightness;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: IdSpacing.cardGap),
+      child: Material(
+        color: IdGlass.fill(b),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(IdRadii.card),
+          side: BorderSide(color: IdGlass.border(b)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(IdSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
                   ),
-                ),
-                ?trailing,
-              ],
-            ),
-            const SizedBox(height: IdSpacing.sm),
-            child,
-          ],
+                  ?trailing,
+                ],
+              ),
+              const SizedBox(height: IdSpacing.sm),
+              child,
+            ],
+          ),
         ),
       ),
     );
@@ -176,7 +184,10 @@ class TrustBadge extends StatelessWidget {
         idStatus(context).danger,
         Icons.remove_moderator_outlined,
       ),
-      DisplayTrust.unknown => (IdColors.darkOnSurfaceMuted, Icons.help_outline),
+      DisplayTrust.unknown => (
+        Theme.of(context).colorScheme.onSurfaceVariant,
+        Icons.help_outline,
+      ),
       DisplayTrust.identityChanged => (
         idStatus(context).danger,
         Icons.gpp_bad_outlined,
@@ -212,19 +223,22 @@ IconData platformIcon(String p) => switch (p) {
 
 /// Standard page body: scrolls, max width, padding.
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.children});
+  const PageBody({super.key, required this.children, this.maxWidth});
 
   final List<Widget> children;
 
+  /// Null uses [IdLayout.maxContentWidth]. Pass [double.infinity] for no cap.
+  final double? maxWidth;
+
   @override
   Widget build(BuildContext context) {
+    final cap = maxWidth ?? IdLayout.maxContentWidth;
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        // 0.11.0 (spec D21): content at most 600dp wide, centred.
-        constraints: const BoxConstraints(maxWidth: IdLayout.maxContentWidth),
+        constraints: BoxConstraints(maxWidth: cap),
         child: ListView(
-          padding: const EdgeInsets.all(IdSpacing.md),
+          padding: const EdgeInsets.all(IdSpacing.lg),
           children: children,
         ),
       ),

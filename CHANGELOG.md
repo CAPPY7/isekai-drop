@@ -282,3 +282,10 @@ are in RELEASE_NOTES.md.
   0.8.0 (AUDIT #68, open, not investigated: no code changes in Phase F).
 - test/f_docs/f6_notices_test.dart runs `flutter pub deps --no-dev` (needs
   flutter on PATH; skipped otherwise).
+
+## 0.12.3 portal look (2026-12-16)
+- Visual only. Tokens, theme, glass cards, floating phone bar and desktop
+  rail, bundled Inter + Space Grotesk (OFL). Home may draw a device portal
+  when it fits, and a transfers side panel on wide windows. No engine,
+  settings schema, permission, signing or workflow change.
+

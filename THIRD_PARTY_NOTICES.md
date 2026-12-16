@@ -116,3 +116,12 @@ not a commercial user. Not part of the app itself.
 ### QR scanning on Apple platforms
 On iPhone/iPad and Mac, mobile_scanner uses Apple's built-in Vision and
 AVFoundation frameworks (part of the operating system). ML Kit is used only on Android.
+
+## Bundled fonts (shipped in the app, not Dart packages)
+| Font | Licence | Files |
+|---|---|---|
+| Inter (The Inter Project Authors) | SIL Open Font License 1.1 | assets/fonts/Inter-400.ttf, Inter-500.ttf, Inter-600.ttf; licence assets/fonts/OFL-Inter.txt |
+| Space Grotesk (The Space Grotesk Project Authors) | SIL Open Font License 1.1 | assets/fonts/SpaceGrotesk-500.ttf, SpaceGrotesk-600.ttf, SpaceGrotesk-700.ttf; licence assets/fonts/OFL-SpaceGrotesk.txt |
+
+Both are OFL. They are drawn from the font files, not downloaded at run time, and google_fonts is not a dependency.
+

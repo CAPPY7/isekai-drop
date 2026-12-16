@@ -66,10 +66,7 @@ class TrustedDevicesScreen extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
+            style: idDangerButton(Theme.of(context).colorScheme),
             onPressed: () => Navigator.pop(c, true),
             child: Text(action),
           ),

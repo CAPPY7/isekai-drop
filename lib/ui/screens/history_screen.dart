@@ -22,10 +22,7 @@ class HistoryScreen extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
+            style: idDangerButton(Theme.of(context).colorScheme),
             onPressed: () => Navigator.pop(c, true),
             child: const Text('Delete'),
           ),
@@ -82,9 +79,26 @@ class HistoryScreen extends StatelessWidget {
                   title: Text(
                     '${t.direction == HistoryDirection.sent ? 'Sent to' : 'Received from'} ${t.peerName}',
                   ),
-                  subtitle: Text(
-                    '${_outcome(t.outcome)} - ${t.fileCount} file(s), ${formatBytes(t.totalBytes)}\n'
-                    '${formatTime(t.createdAt.toLocal())}',
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            _outcomeIcon(t.outcome),
+                            size: 16,
+                            color: _outcomeColor(context, t.outcome),
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              '${_outcome(t.outcome)} - ${t.fileCount} file(s), ${formatBytes(t.totalBytes)}',
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(formatTime(t.createdAt.toLocal())),
+                    ],
                   ),
                   childrenPadding: const EdgeInsets.fromLTRB(
                     IdSpacing.md,
@@ -190,4 +204,18 @@ class HistoryScreen extends StatelessWidget {
     HistoryOutcome.failed => 'Failed',
     HistoryOutcome.cancelled => 'Cancelled',
   };
+
+  static IconData _outcomeIcon(HistoryOutcome o) => switch (o) {
+    HistoryOutcome.completed => Icons.check_circle_outline,
+    HistoryOutcome.failed => Icons.error_outline,
+    HistoryOutcome.cancelled => Icons.cancel_outlined,
+  };
+
+  static Color _outcomeColor(BuildContext context, HistoryOutcome o) =>
+      switch (o) {
+        HistoryOutcome.completed => idStatus(context).success,
+        HistoryOutcome.failed => idStatus(context).danger,
+        HistoryOutcome.cancelled =>
+          Theme.of(context).colorScheme.onSurfaceVariant,
+      };
 }

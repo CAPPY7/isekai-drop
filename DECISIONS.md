@@ -1,7 +1,7 @@
 # Decisions (rules that stay true)
 
 Current rules for anyone changing this repo. Per-phase history: CHANGELOG.md.
-Last checked: 0.12.2 (2026-11-29).
+Last checked: 0.12.3 (2026-12-16).
 
 ## Project
 - Framework: **Flutter 3.47.7 stable / Dart 3.13.5** (docs/TECH_CHOICE.md).

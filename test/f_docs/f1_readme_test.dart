@@ -14,7 +14,7 @@ void main() {
   ).firstMatch(pubspec)![1]!;
 
   test('F1: pubspec, app and README status agree on the version', () {
-    expect(version, '0.12.2');
+    expect(version, '0.12.3');
     expect(kAppVersion, version);
     final status = readme
         .split('\n')
