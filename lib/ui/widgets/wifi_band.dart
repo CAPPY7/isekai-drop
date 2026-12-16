@@ -157,9 +157,11 @@ class _NetworkStatusLineState extends State<NetworkStatusLine> {
     final i = _info;
     if (i == null) return const SizedBox.shrink();
     final (text, problem, icon) = networkStatus(i);
+    final b = Theme.of(context).brightness;
     final color = problem
         ? idStatus(context).warning
-        : Theme.of(context).colorScheme.onSurfaceVariant;
+        : Theme.of(context).colorScheme.onSurface;
+    final dot = problem ? idStatus(context).warning : IdColors.ready(b);
     return Semantics(
       container: true,
       label: 'Network: $text',
@@ -167,20 +169,46 @@ class _NetworkStatusLineState extends State<NetworkStatusLine> {
       child: Padding(
         key: const ValueKey('network-status'),
         padding: const EdgeInsets.only(bottom: IdSpacing.sm),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(width: IdSpacing.sm),
-            Expanded(
-              child: Text(
-                text,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: color,
-                  fontWeight: problem ? FontWeight.w600 : null,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            return ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: IdGlass.fill(b),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: IdGlass.border(b)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: dot,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: IdSpacing.sm),
+                    Icon(icon, size: 16, color: color),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        text,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
