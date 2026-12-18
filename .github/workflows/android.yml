@@ -20,7 +20,7 @@ jobs:
       contents: read
 
   build:
-    name: Build signed APK (release key if secrets exist, else dev key)
+    name: Build signed APK (release key required)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -38,11 +38,11 @@ jobs:
       - run: flutter --version
       - run: flutter pub get
       # analyze + test run once per workflow, in the ci job (ci.yml).
-      # RELEASE KEY (0.11.1): if the 4 ISEKAI_RELEASE_* secrets exist, the
-      # APKs are signed with the owner's release key. Otherwise (forks, or
-      # the secrets were removed) they fall back to the public DEV key with
-      # a warning. Secret values are never printed.
-      - name: Release key from secrets (falls back to the dev key)
+      # RELEASE KEY: the 4 ISEKAI_RELEASE_* secrets are required. A missing
+      # secret fails this build. It never falls back to the public dev key.
+      # Local builds still use android/app/isekai-drop-dev.jks. Secret
+      # values are never printed.
+      - name: Release key from secrets (fail if missing)
         env:
           KEYSTORE_B64: ${{ secrets.ISEKAI_RELEASE_KEYSTORE_B64 }}
           STORE_PW: ${{ secrets.ISEKAI_RELEASE_STORE_PASSWORD }}
@@ -54,9 +54,8 @@ jobs:
             [ -n "${!v}" ] || missing="$missing $v"
           done
           if [ -n "$missing" ]; then
-            echo "::warning title=DEV-signed build::Release key secrets missing ($missing ). This APK is signed with the PUBLIC dev key - test use only. See docs/RELEASE_SIGNING.md."
-            echo "SIGNING_KEY=dev" >> "$GITHUB_ENV"
-            exit 0
+            echo "::error title=Release signing secrets missing::Need$missing. This build does not fall back to the dev key. See docs/RELEASE_SIGNING.md."
+            exit 1
           fi
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
@@ -105,15 +104,17 @@ jobs:
           DEV=5b36eeb022d11e4c4a9470d4d7cae387407ba238f4bb19c0b2847cefb1b257c1
           REL=8131623f17c711dc42322f2ba9b6426edd298de27f783ffdbd30d04e30a9049b
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          if [ "$SIGNING_KEY" != release ]; then
+            echo "ERROR: this build must use the release key, not the dev key"
+            exit 1
+          fi
           for f in isekai-drop-android-*.apk; do
             d=$("$APKSIGNER" verify --print-certs "$f" | grep -i "certificate SHA-256" | head -1 | awk '{print $NF}')
             echo "$f: $d"
-            if [ "$SIGNING_KEY" = release ]; then
-              [ "$d" = "$REL" ] || { echo "ERROR: expected the release key"; exit 1; }
-            else
-              [ "$d" = "$DEV" ] || { echo "ERROR: expected the dev key"; exit 1; }
-              echo "::warning title=DEV-signed build::$f is signed with the public dev key."
+            if echo "$d" | grep -qi "$DEV"; then
+              echo "ERROR: signed with the dev key"; exit 1
             fi
+            [ "$d" = "$REL" ] || { echo "ERROR: expected the release key"; exit 1; }
           done
           echo "$SIGNING_KEY" > signing-key.txt
       - name: Remove keystore

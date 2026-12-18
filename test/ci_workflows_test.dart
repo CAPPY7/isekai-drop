@@ -1,9 +1,7 @@
 // Phase B (0.11.3): checks on the GitHub Actions setup. Plain text checks
 // (no YAML package needed); the real proof is the green runs on GitHub.
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 String wf(String name) => File('.github/workflows/$name').readAsStringSync();
@@ -71,16 +69,24 @@ void main() {
       expect(s.contains('run: flutter test'), isFalse);
     });
 
-    test('android.yml signing steps are unchanged', () {
+    test('android.yml fails when release signing secrets are missing', () {
       final s = wf('android.yml');
-      final a = s.indexOf('      # RELEASE KEY (0.11.1)');
-      const end = '        run: rm -f "\$RUNNER_TEMP/release.p12"\n';
-      final b = s.indexOf(end) + end.length;
-      expect(a, greaterThan(0));
+      expect(s, contains('exit 1'));
+      expect(s, isNot(contains('SIGNING_KEY=dev')));
+      expect(s, isNot(contains('falls back to the dev key')));
+      expect(s, contains('ISEKAI_RELEASE_KEYSTORE'));
       expect(
-        sha256.convert(utf8.encode(s.substring(a, b))).toString(),
-        '6a6b725e215577f5e53701a7e23c7964307aa89f6f8aa4625b0252f99de18eb0',
+        s,
+        contains(
+          '8131623f17c711dc42322f2ba9b6426edd298de27f783ffdbd30d04e30a9049b',
+        ),
       );
+    });
+
+    test('android-release.yml attaches SHA256SUMS.txt', () {
+      final s = wf('android-release.yml');
+      expect(s, contains('SHA256SUMS.txt'));
+      expect(s, contains('sha256sum isekai-drop-*.apk > SHA256SUMS.txt'));
     });
   });
 

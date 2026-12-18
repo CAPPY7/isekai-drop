@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:isekaidrop/engine/core/engine.dart';
 import 'package:isekaidrop/engine/core/jobs.dart';
 import 'package:isekaidrop/engine/core/send_source.dart';
 import 'package:path/path.dart' as p;
@@ -195,10 +196,44 @@ void main() {
     final held = rx.bytesDone;
     await Future<void>.delayed(const Duration(milliseconds: 500));
     // At most what was already in the pipes arrives while paused.
-    expect(rx.bytesDone - held, lessThan(24 * 1024 * 1024));
+    expect(rx.bytesDone - held, lessThan(8 * 1024 * 1024));
     rx.resume();
     await waitDone(sending);
     expect(sending.state, JobState.completed, reason: sending.message);
     await expectSame(b, f);
   });
+
+  test('audit #68: a large send stays inside the flow window', () async {
+    final (a, b) = await two();
+    final f = await randomFile(a.root, 'mem.bin', 8 * 1024 * 1024);
+    final job = await sendTo(a, b, [f]);
+    expect(job.state, JobState.completed, reason: job.message);
+    expect(a.engine.debugMaxSendAhead, greaterThan(0));
+    expect(a.engine.debugMaxSendAhead, lessThanOrEqualTo(kFlowWindowBytes));
+    await expectSame(b, f);
+  });
+
+  test('audit #68: in-band send stays inside the flow window', () async {
+    final (a, b) = await two(lanesA: false, lanesB: false);
+    final f = await randomFile(a.root, 'mem2.bin', 6 * 1024 * 1024);
+    final job = await sendTo(a, b, [f]);
+    expect(job.state, JobState.completed, reason: job.message);
+    expect(a.engine.lastDataPath, 'in-band');
+    expect(a.engine.debugMaxSendAhead, greaterThan(0));
+    expect(a.engine.debugMaxSendAhead, lessThanOrEqualTo(kFlowWindowBytes));
+    await expectSame(b, f);
+  });
+
+  test(
+    'older receiver that ignores flow control still gets the file',
+    () async {
+      final (a, b) = await two(lanesA: false, lanesB: false);
+      b.engine.debugIgnoreFlow = true;
+      final f = await randomFile(a.root, 'old.bin', 3 * 1024 * 1024);
+      final job = await sendTo(a, b, [f]);
+      expect(job.state, JobState.completed, reason: job.message);
+      expect(a.engine.debugMaxSendAhead, 0);
+      await expectSame(b, f);
+    },
+  );
 }

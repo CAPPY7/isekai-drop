@@ -67,6 +67,15 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (useReleaseKey) "release" else "dev")
+            // Shrink and obfuscate the release app. Flutter also adds its
+            // own keep rules. proguard-rules.pro keeps Flutter, TLS, and
+            // this app's platform channels.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

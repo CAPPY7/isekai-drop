@@ -58,36 +58,38 @@ class RouteChip extends StatelessWidget {
       container: true,
       label: 'Route: $text',
       excludeSemantics: true,
-      child: Container(
-        key: const ValueKey('route-chip'),
-        padding: const EdgeInsets.symmetric(
-          horizontal: IdSpacing.md,
-          vertical: IdSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: scheme.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(IdRadii.pill),
-          border: Border.all(color: scheme.primary.withValues(alpha: 0.4)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              direct ? Icons.bolt : Icons.router_outlined,
-              size: 16,
-              color: scheme.primary,
-            ),
-            const SizedBox(width: IdSpacing.xs),
-            Flexible(
-              child: Text(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Container(
+          key: const ValueKey('route-chip'),
+          padding: const EdgeInsets.symmetric(
+            horizontal: IdSpacing.md,
+            vertical: IdSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: scheme.primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(IdRadii.pill),
+            border: Border.all(color: scheme.primary.withValues(alpha: 0.4)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                direct ? Icons.bolt : Icons.router_outlined,
+                size: 16,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: IdSpacing.xs),
+              Text(
                 text,
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

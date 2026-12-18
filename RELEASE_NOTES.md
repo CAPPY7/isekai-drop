@@ -1,3 +1,15 @@
+# Isekai Drop 0.12.4 (DRAFT release notes, test build)
+
+## Changed
+- **New phone look.** Nearby shows a radar with you in the middle and devices around it. The bar is Nearby, History, Devices, and Settings. Send files is a button on Nearby. A live send shows a round progress ring. On a wide window the first screen is a send desk (drop files, pick a device, activity on the right).
+- **First pairing checks the code.** A QR scan is still one tap. A device you already paired still sends with one tap. "Always compare code" stays on.
+- **Safer file names.** A name that hides an installer behind hidden direction characters is cleaned. You still get a warning for apk, exe, and similar files before you accept or open them.
+- **Large sends use less memory.** The app no longer piles up a huge waiting buffer. Measured only on the build computer, not on a phone.
+- **Android release builds** fail if the real signing secrets are missing. They do not fall back to the public dev key. Release builds are also shrunk.
+
+## NOT TESTED
+- The new look, the Android open-file warning, and a 1 GB send's memory use were not tried on a real phone. Automatic tests ran on the build machine only.
+
 # Isekai Drop 0.12.3 (DRAFT release notes, test build)
 
 ## Changed

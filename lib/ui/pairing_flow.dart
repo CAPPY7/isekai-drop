@@ -4,11 +4,9 @@ import '../engine/transfer_engine.dart';
 import 'app_scope.dart';
 import 'theme/design_tokens.dart';
 
-/// One-tap pairing from THIS device: connect, then the other device shows
-/// one "Accept?" question. No code to type or confirm here (optional).
-///
-/// From a scanned QR code, [alsoTry] holds more addresses of the same device
-/// and [expectFingerprint] its key: the connection must match it exactly.
+/// Plain first pairing: this device must confirm the matching code.
+/// A QR scan already checked the key, so that path stays one tap.
+/// Devices that are already paired never come through here.
 Future<void> startPairingFlow(
   BuildContext context,
   String host,
@@ -74,27 +72,41 @@ Future<void> startPairingFlow(
     session.cancel();
     return;
   }
-  // 0.9.1 one-tap: no code to confirm here. The other device shows ONE
-  // question ("Accept NAME?"). The code is shown small, for whoever wants
-  // to check it (optional, also later under Trusted devices).
-  var cancelled = false;
-  showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (c) => _WaitingForAccept(
-      who: peerName ?? 'the other device',
-      code: session.code,
-      verifiedByQr: session.verifiedByQr,
-      onCancel: () {
-        cancelled = true;
-        session.cancel();
-        Navigator.pop(c);
-      },
-    ),
-  );
+  // Plain first pairing: both people must see the same code. A QR scan
+  // already checked the key, so that path stays one tap. Devices that are
+  // already paired never come through here.
   try {
-    final dev = await session.confirm();
-    if (!cancelled) nav.pop();
+    final Future<TrustedDevice> done;
+    if (session.verifiedByQr) {
+      var cancelled = false;
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (c) => _WaitingForAccept(
+          who: peerName ?? 'the other device',
+          code: session.code,
+          verifiedByQr: true,
+          onCancel: () {
+            cancelled = true;
+            session.cancel();
+            Navigator.pop(c);
+          },
+        ),
+      );
+      done = session.confirm().whenComplete(() {
+        if (!cancelled) nav.pop();
+      });
+    } else {
+      done = session.confirm(
+        confirmCode: (code) => showCodeCheckDialog(
+          context,
+          peerName ?? 'the other device',
+          code,
+          confirmLabel: 'Codes match',
+        ),
+      );
+    }
+    final dev = await done;
     messenger.showSnackBar(
       SnackBar(
         content: Text(
@@ -103,8 +115,6 @@ Future<void> startPairingFlow(
       ),
     );
   } catch (e) {
-    if (cancelled) return;
-    nav.pop();
     if (!context.mounted) return;
     await showPairingProblem(
       context,
@@ -224,8 +234,10 @@ Future<TransferJob?> runCodeCheckedSend(
 Future<bool> showCodeCheckDialog(
   BuildContext context,
   String who,
-  String code,
-) async {
+  String code, {
+  String confirmLabel = 'Same code, send',
+}) async {
+  final sending = confirmLabel == 'Same code, send';
   final r = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
@@ -246,9 +258,12 @@ Future<bool> showCodeCheckDialog(
             ),
           ),
           const SizedBox(height: IdSpacing.md),
-          const Text(
-            'Different code? Tap Cancel. Nothing is sent until you tap '
-            '"Same code, send".',
+          Text(
+            sending
+                ? 'Different code? Tap Cancel. Nothing is sent until you tap '
+                      '"Same code, send".'
+                : 'Different code? Tap Cancel. Nothing is paired until you '
+                      'tap "$confirmLabel".',
           ),
         ],
       ),
@@ -265,7 +280,7 @@ Future<bool> showCodeCheckDialog(
             minimumSize: const Size(48, IdLayout.minTouchTarget),
           ),
           onPressed: () => Navigator.pop(c, true),
-          child: const Text('Same code, send'),
+          child: Text(confirmLabel),
         ),
       ],
     ),
@@ -316,7 +331,10 @@ class _WaitingForAccept extends StatelessWidget {
           ],
           if (code != null && !verifiedByQr) ...[
             const SizedBox(height: IdSpacing.md),
-            Text('Optional check: $who shows the same code', style: muted),
+            Text(
+              'Check that $who shows this same code before you continue.',
+              style: muted,
+            ),
             SelectableText(
               code!,
               style: const TextStyle(

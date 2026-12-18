@@ -103,6 +103,9 @@ void main() {
   ) async {
     await _pump(tester);
     expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('Isekai Drop'), findsOneWidget);
+    await tester.tap(find.text('Devices').last);
+    await tester.pumpAndSettle();
     expect(find.text('Test Windows PC'), findsOneWidget);
     expect(find.text('Verified (code compared)'), findsOneWidget);
     expect(
@@ -141,7 +144,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Received from Test Windows PC'), findsOneWidget);
     expect(find.textContaining('DEMO'), findsNothing);
-    await tester.tap(find.text('Send').last);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Isekai Drop'), findsOneWidget);
+    await tester.tap(find.text('Send files'));
     await tester.pumpAndSettle();
     expect(find.text('Pick files'), findsOneWidget);
     expect(
@@ -156,7 +162,9 @@ void main() {
 
   testWidgets('connect screen validates a typed address', (tester) async {
     await _pump(tester);
-    await tester.tap(find.text('Connect').last);
+    await tester.tap(find.text('Devices').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pair with a QR code'));
     await tester.pumpAndSettle();
     // 0.11.0: QR first; the address fields are under "Advanced".
     expect(find.text('Pair with a QR code'), findsOneWidget);
@@ -193,6 +201,8 @@ void main() {
     tester,
   ) async {
     await _pump(tester);
+    await tester.tap(find.text('Devices').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Manage'));
     await tester.pumpAndSettle();
     expect(find.text('Test Windows PC'), findsOneWidget);
@@ -241,6 +251,8 @@ void main() {
         verified: false,
       ),
     );
+    await tester.tap(find.text('Devices').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Manage'));
     await tester.pumpAndSettle();
     expect(find.text('Paired (code not checked)'), findsOneWidget);
@@ -304,14 +316,46 @@ void main() {
     expect(find.text('Accept Pixel 8?'), findsOneWidget);
     expect(find.textContaining('wants to send you 2 file(s)'), findsOneWidget);
     expect(find.text('- video.mp4'), findsOneWidget);
-    expect(find.textContaining('Optional check'), findsOneWidget);
+    expect(find.textContaining('Required:'), findsOneWidget);
+    expect(find.text('1234 5678 9012 3456'), findsOneWidget);
+    expect(find.textContaining('Optional check'), findsNothing);
     expect(find.text('Codes match - approve'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Accept'));
+    await tester.pump();
+    expect(find.text('Accept Pixel 8?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pair-codes-match')));
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Accept'));
     await tester.pumpAndSettle();
     await f;
     expect(answer, isTrue);
+    expect(req.codeWasChecked, isTrue);
     // Let the "open incoming transfer" watcher finish (no job arrives here).
     await tester.pump(const Duration(seconds: 11));
+  });
+
+  testWidgets('a disguised installer warns before Accept', (tester) async {
+    await _pump(tester);
+    final req = PendingRequest(
+      id: 'r-apk',
+      kind: RequestKind.transfer,
+      peerName: 'Test Windows PC',
+      peerPlatform: 'windows',
+      fileNames: const ['photo\u202Egpj.exe', 'notes.txt'],
+      totalBytes: 100,
+      peerVerified: true,
+    );
+    late bool answer;
+    final f = _engine.debugAsk(req).then((v) => answer = v);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('risky-files')), findsOneWidget);
+    expect(find.textContaining('can install or run a program'), findsOneWidget);
+    expect(find.text('Accept anyway'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Accept anyway'));
+    await tester.pumpAndSettle();
+    await f;
+    expect(answer, isTrue);
   });
 
   test('audit #11: friendly status words, never raw enum names', () {

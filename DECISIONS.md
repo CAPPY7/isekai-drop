@@ -1,7 +1,7 @@
 # Decisions (rules that stay true)
 
 Current rules for anyone changing this repo. Per-phase history: CHANGELOG.md.
-Last checked: 0.12.3 (2026-12-16).
+Last checked: 0.12.4 (2026-12-18).
 
 ## Project
 - Framework: **Flutter 3.47.7 stable / Dart 3.13.5** (docs/TECH_CHOICE.md).
@@ -19,9 +19,11 @@ Last checked: 0.12.3 (2026-12-16).
   `lib/engine/platform_engine.dart`; native parts in
   `android/app/src/main/kotlin/` (MainActivity, TransferService, MediaWriter,
   DirectLinks) and the Apple Runner projects. Protocol: docs/PROTOCOL.md.
-- Navigation: `lib/ui/shell.dart`. Phone = bottom bar (Home, Send, Connect,
-  History, Settings); desktop (>= 900 px) = side rail. Back on a non-Home
-  tab goes to Home.
+- Navigation: `lib/ui/shell.dart`. Phone = bottom bar (Nearby, History,
+  Devices, Settings). Send and pairing open from Nearby ("Send files") and
+  Devices ("Pair with a QR code"); they are not tabs. Desktop (>= 900 px) =
+  side rail, and the first screen is the send desk. Back on any other
+  screen goes to Nearby.
 - Settings: `lib/settings/settings_controller.dart` (shared_preferences),
   schema 5 with step-by-step migrations (4 = 0.12.1 language, dropped in 5).
 - Stored files: see docs/ARCHITECTURE.md "Data" (JSON files with

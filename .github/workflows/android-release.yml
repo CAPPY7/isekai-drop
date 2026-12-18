@@ -1,12 +1,11 @@
 name: Android RELEASE (real key, manual only)
 
-# Manual tagged DRAFT release, release key (secrets set since 0.11.1). Normal
-# pushes are also release-signed by android.yml when the secrets exist.
-# Old note: needs 4 repository secrets that only the owner can add
-# (docs/RELEASE_SIGNING.md). Runs ONLY when started by hand (Actions tab >
-# this workflow > Run workflow). Normal pushes keep building DEV-signed test
-# APKs in android.yml. If a secret is missing this workflow FAILS; it never
-# falls back to the dev key for a release.
+# Manual tagged DRAFT release, release key (secrets set since 0.11.1).
+# Pushes to main are also release-signed by android.yml, and that build
+# fails if the secrets are missing (it does not use the dev key).
+# Runs ONLY when started by hand (Actions tab > this workflow > Run workflow).
+# If a secret is missing this workflow FAILS; it never falls back to the dev key.
+# It also writes SHA256SUMS.txt for the built APKs and attaches that file.
 
 on:
   workflow_dispatch:
@@ -80,13 +79,17 @@ jobs:
               echo "ERROR: signed with the DEV key"; exit 1
             fi
           done
+          sha256sum isekai-drop-*.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - name: Remove keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: isekai-drop-release
-          path: isekai-drop-*.apk
+          path: |
+            isekai-drop-*.apk
+            SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -109,4 +112,6 @@ jobs:
           body: |
             Release-signed build. See RELEASE_NOTES.md.
             If you had a TEST build installed: uninstall it first (different signing key), then install this one and pair again.
-          files: isekai-drop-*.apk
+          files: |
+            isekai-drop-*.apk
+            SHA256SUMS.txt

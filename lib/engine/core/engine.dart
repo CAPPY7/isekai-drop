@@ -53,12 +53,17 @@ const int kMaxSessions = 32; // all incoming connections at once
 const Duration kHandshakeTimeout = Duration(seconds: 10);
 const Duration kFirstMessageTimeout = Duration(seconds: 10);
 
-/// Audit #16: keep this much space free after receiving.
-/// Audit #18: flush (wait for the socket to drain) after this many bytes,
-/// so unsent TLS data in memory stays small.
-/// 0.10.1: 4 MiB (was 1 MiB): fewer stalls where the socket runs dry while
-/// the app waits for the flush.
-const int kFlushEveryBytes = 4 * 1024 * 1024;
+/// Audit #18 / #68: flush (wait for the socket to drain) after this many
+/// bytes, so unsent TLS data in memory stays small. 0.10.1 raised this to
+/// 4 MiB for speed; #68 puts it back to 1 MiB.
+const int kFlushEveryBytes = 1024 * 1024;
+
+/// Audit #68: the sender may stay at most this far ahead of bytes the
+/// receiver has actually read. A bigger gap lets TLS hold the whole file.
+const int kFlowWindowBytes = 2 * 1024 * 1024;
+
+/// Audit #68: the receiver reports progress to the sender about this often.
+const int kFlowCreditBytes = 1024 * 1024;
 
 /// 0.10.1: the receiver writes in-band file data in blocks of this size,
 /// with one write running while the next block arrives.
@@ -413,6 +418,15 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
   @visibleForTesting
   int? debugDropAfterBytes;
 
+  /// Audit #68: most bytes this send sat ahead of what the receiver had
+  /// read (0 when the other side does not speak flow control).
+  @visibleForTesting
+  int debugMaxSendAhead = 0;
+
+  /// Test hook: act like an older app that ignores flow control.
+  @visibleForTesting
+  bool debugIgnoreFlow = false;
+
   ServerSocket? _server;
   Discovery? _discovery;
   final Map<String, NearbyDevice> _nearby = {};
@@ -549,6 +563,8 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
           job.setPeerPaused(true);
         case 'resume':
           job.setPeerPaused(false);
+        case 'credit':
+          break; // leftover progress note from the file that just finished
         default:
           return m;
       }
@@ -2032,6 +2048,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
         peerFp,
         peerPort: pp is int && pp > 0 && pp < 65536 ? pp : null,
         offer: _PairOffer.parse(m['offer']),
+        qrVerified: m['qr'] == true,
       );
     } finally {
       _pairingOpen = false;
@@ -2105,6 +2122,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
     String peerFp, {
     int? peerPort,
     _PairOffer? offer,
+    bool qrVerified = false,
   }) async {
     final known = trust.byDeviceId(peerId);
     // 0.11.2: a new device id with the name and platform of a paired device
@@ -2124,6 +2142,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
       fileNames: offer?.names ?? const [],
       totalBytes: offer?.bytes ?? 0,
       offerCount: offer?.count ?? 0,
+      qrVerified: qrVerified,
     );
     // C2: the other device closed the connection (its user tapped Cancel
     // or said the codes differ): remove the question, pair nothing.
@@ -2161,9 +2180,13 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
       certPem: certPem,
       host: s.remoteAddress.address,
       port: peerPort,
-      // One tap = trusted on first use (TOFU), not "Verified". Re-pairing
-      // the same key keeps an earlier "Verified".
-      verified: trust.byFingerprint(peerFp)?.isVerified ?? false,
+      // Plain first pairing is Verified only after this user compared the
+      // code, or the other side already matched a QR code. Already-paired
+      // devices keep whatever they had.
+      verified:
+          (trust.byFingerprint(peerFp)?.isVerified ?? false) ||
+          req.codeWasChecked ||
+          req.qrVerified,
     );
     if (offer != null && acceptingFiles()) {
       _preApproved[peerFp] = _PreApproval(
@@ -2359,6 +2382,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
     }
     _jobs.insert(0, job);
     notifyListeners();
+    final useFlow = !debugIgnoreFlow && offer['flow'] == 1;
     var discardState = false;
     // 0.10.1: a data lane for the file bytes, when the sender supports it.
     LaneServer? lane;
@@ -2421,11 +2445,22 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
         job.filesDone++;
       }
     }
+    final lastCredit = <int, int>{};
+    void noteRead(int fileIndex, int absoluteGot) {
+      if (!useFlow) return;
+      final last = lastCredit[fileIndex] ?? (offsets[fileIndex] ?? 0);
+      if (absoluteGot - last < kFlowCreditBytes) return;
+      lastCredit[fileIndex] = absoluteGot;
+      s.add(jsonFrame({'t': 'credit', 'n': absoluteGot}));
+      unawaited(_flushOrClosed(s));
+    }
+
     job.start();
     if (already > 0) job.addResumed(already);
     s.add(
       jsonFrame({
         't': 'accept',
+        if (useFlow) 'flow': 1,
         if (lane != null)
           'lane': {
             'port': lane.port,
@@ -2586,6 +2621,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
           final ln = lane!;
           LaneResult? res;
           Object? laneErr;
+          var lanePos = offset;
           final done = ln
               .receiveFile(
                 path: temp?.path ?? '',
@@ -2594,7 +2630,11 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
                 append: append,
                 hash: laneHash,
                 hashExisting: laneHash ? offset : 0,
-                onBytes: job.addBytes,
+                onBytes: (n) {
+                  job.addBytes(n);
+                  lanePos += n;
+                  noteRead(i, lanePos);
+                },
               )
               .then<void>((r) => res = r, onError: (Object e) => laneErr = e);
           // Meanwhile the sender may pause, cancel or already end the file.
@@ -2741,6 +2781,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
             pendLen += fr.payload.length;
             got += fr.payload.length;
             job.addBytes(fr.payload.length);
+            noteRead(i, got);
             if (pendLen >= kInBandWriteBlock) await kick();
           }
           await kick();
@@ -3019,12 +3060,15 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
   }) async {
     final s = p._socket;
     final reader = FrameReader(s);
-    // C2: a send to a device that is not paired (no QR match) waits until
-    // this user said the other screen shows the same code. pair_req goes
-    // out at once so the other screen can show the code, but WITHOUT file
-    // names (count and size only).
+    // A send to a device that is not paired (no QR match), and a plain
+    // first pairing whose caller asked for the code check, wait until this
+    // user said the other screen shows the same code. pair_req goes out at
+    // once so the other screen can show the code, but WITHOUT file names
+    // (count and size only) until the code was compared.
+    final wantsCode = !p.verifiedByQr && !codeCompared;
     final askCode =
-        offer != null && offer.isNotEmpty && !p.verifiedByQr && !codeCompared;
+        wantsCode &&
+        (confirmCode != null || (offer != null && offer.isNotEmpty));
     if (askCode && confirmCode == null) {
       s.destroy();
       await reader.cancel();
@@ -3043,6 +3087,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
           'platform': platformName,
           'cert': identity.certPem,
           'port': _server?.port,
+          if (p.verifiedByQr) 'qr': true,
           if (offer != null && offer.isNotEmpty)
             'offer': {
               'count': offer.length,
@@ -3306,6 +3351,7 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
           'tid': transferIdFor(dev.fingerprint, files),
           if (useLanes) 'lanes': 1,
           if (useLanes && laneStreams > 1) 'lane_streams': laneStreams,
+          'flow': 1,
           'files': [
             for (final f in files)
               {'name': f.name, 'path': f.relativePath, 'size': f.size},
@@ -3385,6 +3431,8 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
         }
       }
       lastDataPath = lane != null ? 'lane' : 'in-band';
+      final useFlow = answer['flow'] == 1;
+      debugMaxSendAhead = 0;
       stage = _SendStage.transfer;
       job.start();
       var resumed = 0;
@@ -3407,6 +3455,48 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
         laneBatch.clear();
         laneBatchLen = 0;
         await ln.addAll(parts);
+      }
+
+      /// Audit #68: do not hand the network more than [kFlowWindowBytes]
+      /// past what the receiver has already read.
+      Future<int> waitRoom(int wired, int acked, int offset) async {
+        var got = acked;
+        void note() {
+          final ahead = wired - got;
+          if (ahead > debugMaxSendAhead) debugMaxSendAhead = ahead;
+        }
+
+        if (!useFlow || wired - got <= kFlowWindowBytes) {
+          if (useFlow) note();
+          return got;
+        }
+        while (wired - got > kFlowWindowBytes) {
+          final m = await _peerPauseAware(
+            job,
+            () => reader!.nextJson(
+              job.pausedByPeer ? _peerWait(job) : const Duration(minutes: 2),
+            ),
+          );
+          switch (m['t']) {
+            case 'pause':
+              job.setPeerPaused(true);
+            case 'resume':
+              job.setPeerPaused(false);
+            case 'cancel':
+              job.finish(JobState.cancelled, 'The other device cancelled.');
+              throw const SocketException('cancelled');
+            case 'credit':
+              final n = m['n'];
+              if (n is int) {
+                final session = n - offset;
+                if (session > got) got = session;
+              }
+            default:
+              throw const FormatException('Unexpected message during send');
+          }
+        }
+        note();
+        return got;
       }
 
       try {
@@ -3432,6 +3522,8 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
               ? _NoHasher()
               : await fileHasher(f.size);
           var sent = 0;
+          var wired = 0;
+          var acked = 0;
           var sinceFlush = 0;
           await for (final chunk in f.open().handleError(
             (Object e) => throw e is SourceReadException
@@ -3460,46 +3552,59 @@ class IsekaiEngine extends ChangeNotifier implements TransferEngine {
               sent += chunk.length;
             }
             final wire = debugTamper != null ? debugTamper!(part) : part;
-            final ln = lane;
-            if (ln != null) {
-              // 0.10.1: to the lane isolate; small chunks are batched.
-              final b = wire is Uint8List ? wire : Uint8List.fromList(wire);
-              laneBatch.add(b);
-              laneBatchLen += b.length;
-              if (laneBatchLen >= kLaneBatchBytes) await flushLane();
-            } else if (wire.length <= kDataFrameBytes) {
-              // 0.10.1: header and payload separately (no frame copy).
-              sock.add(frameHeader(frameData, wire.length));
-              sock.add(wire);
-            } else {
-              // 0.9.2: sources may deliver big chunks (Android: 4 MiB);
-              // frames stay at most [kDataFrameBytes] (receivers accept 2 MiB).
-              final view = wire is Uint8List ? wire : Uint8List.fromList(wire);
-              for (var o = 0; o < view.length; o += kDataFrameBytes) {
-                final e = o + kDataFrameBytes < view.length
-                    ? o + kDataFrameBytes
-                    : view.length;
-                sock.add(frameHeader(frameData, e - o));
-                sock.add(Uint8List.sublistView(view, o, e));
-              }
+            final view = wire is Uint8List ? wire : Uint8List.fromList(wire);
+            if (view.length != part.length) {
+              throw const FileSystemException('File changed while sending');
             }
-            sinceFlush += part.length;
-            sentThisAttempt += part.length;
-            job.addBytes(part.length);
-            final drop = debugDropAfterBytes;
-            if (drop != null && sentThisAttempt >= drop) {
+            // Audit #68: hand the network at most one credit-sized slice
+            // at a time, and only while the receiver is still close behind.
+            // A slice is never bigger than the window, so this wait can
+            // always finish (a huge first chunk cannot deadlock).
+            var off = 0;
+            while (off < view.length) {
+              final left = view.length - off;
+              final n = !useFlow || left <= kFlowCreditBytes
+                  ? left
+                  : kFlowCreditBytes;
+              acked = await waitRoom(wired + n, acked, offset);
+              final slice = Uint8List.sublistView(view, off, off + n);
+              final ln = lane;
               if (ln != null) {
-                await flushLane();
-                await ln.drain();
-                ln.close();
+                laneBatch.add(slice);
+                laneBatchLen += slice.length;
+                if (laneBatchLen >= kLaneBatchBytes) await flushLane();
+              } else if (slice.length <= kDataFrameBytes) {
+                sock.add(frameHeader(frameData, slice.length));
+                sock.add(slice);
+              } else {
+                for (var o = 0; o < slice.length; o += kDataFrameBytes) {
+                  final e = o + kDataFrameBytes < slice.length
+                      ? o + kDataFrameBytes
+                      : slice.length;
+                  sock.add(frameHeader(frameData, e - o));
+                  sock.add(Uint8List.sublistView(slice, o, e));
+                }
               }
-              await _flushOrClosed(sock);
-              sock.destroy();
-              throw const SocketException('debug drop');
-            }
-            if (ln == null && sinceFlush >= kFlushEveryBytes) {
-              sinceFlush = 0;
-              await _flushOrClosed(sock);
+              wired += n;
+              off += n;
+              sinceFlush += n;
+              sentThisAttempt += n;
+              job.addBytes(n);
+              final drop = debugDropAfterBytes;
+              if (drop != null && sentThisAttempt >= drop) {
+                if (ln != null) {
+                  await flushLane();
+                  await ln.drain();
+                  ln.close();
+                }
+                await _flushOrClosed(sock);
+                sock.destroy();
+                throw const SocketException('debug drop');
+              }
+              if (ln == null && sinceFlush >= kFlushEveryBytes) {
+                sinceFlush = 0;
+                await _flushOrClosed(sock);
+              }
             }
           }
           if (lane != null) {
@@ -4089,12 +4194,14 @@ class PairingSession {
   Future<TrustedDevice> confirm({
     List<SendSource>? offer,
     bool codeCompared = false,
+    Future<bool> Function(String code)? confirmCode,
   }) async {
     try {
       return await _engine._clientConfirmPairing(
         this,
         offer: offer,
         codeCompared: codeCompared,
+        confirmCode: confirmCode,
       );
     } catch (e) {
       _engine.recordException('pair_confirm', e);

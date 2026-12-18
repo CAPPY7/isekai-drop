@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/design_tokens.dart';
 import '../ui_env.dart';
 
 /// 0.11.0: pulsing radar shown while looking for devices. Static icon when
@@ -105,4 +106,76 @@ class _RadarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RadarPainter old) => old.t != t || old.color != color;
+}
+
+/// Concentric rings with a "YOU" dot. Static, so tests can settle.
+class YouRadar extends StatelessWidget {
+  const YouRadar({super.key, this.size = 280});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = Theme.of(context).brightness;
+    final ring = IdColors.ring(b);
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: Size.square(size),
+            painter: _YouRingsPainter(ring),
+          ),
+          Container(
+            width: size * 0.28,
+            height: size * 0.28,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFDDD6FF), IdColors.accentPurple],
+              ),
+            ),
+            child: Text(
+              'YOU',
+              style: TextStyle(
+                fontFamily: IdFonts.display,
+                fontWeight: FontWeight.w700,
+                fontSize: (size * 0.055).clamp(11, 16),
+                color: IdColors.pillText,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _YouRingsPainter extends CustomPainter {
+  _YouRingsPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final maxR = size.shortestSide / 2;
+    for (var i = 1; i <= 3; i++) {
+      canvas.drawCircle(
+        c,
+        maxR * (0.38 + 0.2 * i),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = color.withValues(alpha: 0.55),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_YouRingsPainter old) => old.color != color;
 }

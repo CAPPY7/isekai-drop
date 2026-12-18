@@ -335,6 +335,7 @@ class PendingRequest {
     this.offerCount = 0,
     this.deviceId,
     this.peerVerified = false,
+    this.qrVerified = false,
     this.textBody,
   });
 
@@ -347,6 +348,12 @@ class PendingRequest {
   /// D3: the other device is VERIFIED: the question can offer "Always
   /// allow this device".
   final bool peerVerified;
+
+  /// Pairing: the other device already checked our key against a QR code.
+  final bool qrVerified;
+
+  /// Pairing: this user ticked "the other screen shows the same code".
+  bool codeWasChecked = false;
 
   /// D3: the user ticked "Always allow this device" (used only when
   /// [peerVerified] and the request is approved).

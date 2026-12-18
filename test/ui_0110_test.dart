@@ -167,7 +167,8 @@ void main() {
       expect(t.getSize(home).height, lessThan(80));
       // No empty trusted-devices card on Home.
       expect(find.text('Saved trusted devices'), findsNothing);
-      await openTab(t, 'Send');
+      await t.tap(find.text('Send files'));
+      await t.pumpAndSettle();
       final send = find.ancestor(
         of: find.text('Looking for devices...'),
         matching: find.byType(EmptyLine),
@@ -259,7 +260,6 @@ void main() {
               body: HomeScreen(
                 onSend: () {},
                 onConnect: () {},
-                onTrusted: () {},
                 networkLoad: () async =>
                     ConnectionInfo(method: 'Wi-Fi network', frequencyMhz: 5180),
               ),
@@ -294,7 +294,7 @@ void main() {
     await _app(t, _paired);
     final h = t.ensureSemantics();
     await t.pump();
-    for (final l in ['Home', 'Send', 'Connect', 'History', 'Settings']) {
+    for (final l in ['Nearby', 'History', 'Devices', 'Settings']) {
       expect(find.bySemanticsLabel(RegExp('^$l')), findsWidgets);
     }
     await t.tap(
@@ -315,7 +315,7 @@ void main() {
       _size(t, const Size(320, 640), text: 2);
       await _app(t, _paired, prefs: {'theme_mode': light ? 'light' : 'dark'});
       expect(t.takeException(), isNull);
-      for (final l in ['Send', 'Connect', 'History', 'Settings', 'Home']) {
+      for (final l in ['History', 'Devices', 'Settings', 'Nearby']) {
         await t.tap(
           find.descendant(
             of: find.byType(NavigationBar),

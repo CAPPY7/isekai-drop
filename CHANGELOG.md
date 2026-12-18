@@ -289,3 +289,19 @@ are in RELEASE_NOTES.md.
   when it fits, and a transfers side panel on wide windows. No engine,
   settings schema, permission, signing or workflow change.
 
+## 0.12.4 (2026-12-18)
+- Phone bar is Nearby, History, Devices, Settings. Nearby is a radar.
+  Send and Connect stay reachable (Send files, Devices > Pair with a QR
+  code). Fast direct stays on Settings. Diagnostics and Benchmark stay
+  under Advanced.
+- Plain first pairing requires the code check. QR stays one tap.
+  Engine quickPair/confirm without a code stays unverified.
+- sanitizeFileName strips bidi overrides. apk/exe and similar names warn
+  before accept and before open.
+- Transfer flow control: 2 MiB window, credit every 1 MiB, lane progress
+  every chunk so a large send cannot stall. AUDIT #68 fixed in the app;
+  a phone measurement is still NOT TESTED.
+- android.yml fails closed when release secrets are missing. Release
+  minify + shrink + proguard keep rules. Release workflow attaches a
+  checksum list. The dev keystore file is unchanged.
+

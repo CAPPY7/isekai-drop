@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:isekaidrop/engine/core/engine.dart';
 import 'package:isekaidrop/engine/core/jobs.dart';
 import 'package:isekaidrop/engine/core/send_source.dart';
 import 'package:path/path.dart' as p;
@@ -76,6 +77,9 @@ void main() {
         sw.stop();
         await sampler.cancel();
         expect(job.state, JobState.completed, reason: job.message);
+        // Audit #68: the sender must not run arbitrarily far ahead of the
+        // receiver. The 1 GiB phone measurement is still a manual check.
+        expect(a.engine.debugMaxSendAhead, lessThanOrEqualTo(kFlowWindowBytes));
         final ok =
             await hashOf(File(p.join(b.inbox.path, 'big.bin'))) ==
             await hashOf(src);

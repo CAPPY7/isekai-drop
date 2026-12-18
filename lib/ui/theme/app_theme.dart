@@ -26,8 +26,9 @@ class AppTheme {
     final border = IdGlass.border(brightness);
     final glass = IdGlass.fill(brightness);
     final focus = dark ? IdColors.accentPurple : IdColors.accentBlue;
-    final gradient = IdColors.gradientFor(brightness);
     final onGradient = IdColors.onGradient(brightness);
+    final pill = dark ? IdColors.pill : IdColors.linkLight;
+    final onPill = dark ? IdColors.pillText : Colors.white;
     final error = dark ? IdColors.danger : IdColors.lightDanger;
     final onError = dark ? IdColors.darkBackground : Colors.white;
 
@@ -170,22 +171,21 @@ class AppTheme {
           shape: WidgetStatePropertyAll(shapePill),
           foregroundColor: WidgetStateProperty.resolveWith((s) {
             if (s.contains(WidgetState.disabled)) return muted;
-            return onGradient;
+            return onPill;
           }),
           backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
           overlayColor: WidgetStatePropertyAll(
-            onGradient.withValues(alpha: 0.08),
+            onPill.withValues(alpha: 0.08),
           ),
           textStyle: WidgetStatePropertyAll(
-            body(16, onGradient, weight: FontWeight.w600),
+            body(16, onPill, weight: FontWeight.w700),
           ),
           backgroundBuilder: (context, states, child) {
             final disabled = states.contains(WidgetState.disabled);
             return DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(IdRadii.button),
-                gradient: disabled ? null : gradient,
-                color: disabled ? muted.withValues(alpha: 0.18) : null,
+                color: disabled ? muted.withValues(alpha: 0.18) : pill,
               ),
               child: child,
             );
@@ -203,7 +203,7 @@ class AppTheme {
           side: WidgetStatePropertyAll(BorderSide(color: border)),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(IdRadii.md),
+              borderRadius: BorderRadius.circular(IdRadii.button),
             ),
           ),
           textStyle: WidgetStatePropertyAll(
@@ -299,15 +299,15 @@ class AppTheme {
           final selected = s.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: selected ? Colors.white : muted,
+            color: selected ? primary : muted,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((s) {
           final selected = s.contains(WidgetState.selected);
           return body(
             IdTypeSizes.navLabel,
-            selected ? onSurface : muted,
-            weight: selected ? FontWeight.w500 : FontWeight.w400,
+            selected ? primary : muted,
+            weight: selected ? FontWeight.w600 : FontWeight.w400,
           );
         }),
       ),
@@ -315,7 +315,7 @@ class AppTheme {
         backgroundColor: Colors.transparent,
         elevation: 0,
         indicatorColor: Colors.transparent,
-        selectedIconTheme: const IconThemeData(color: Colors.white, size: 22),
+        selectedIconTheme: IconThemeData(color: primary, size: 22),
         unselectedIconTheme: IconThemeData(color: muted, size: 22),
         labelType: NavigationRailLabelType.none,
         minWidth: 72,

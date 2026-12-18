@@ -16,6 +16,7 @@ class FilesScreen extends StatefulWidget {
   const FilesScreen({
     super.key,
     required this.isDesktop,
+    this.maxWidth = IdLayout.maxContentWidth,
     this.initialFiles = const [],
     this.pickFiles = pickFilesToSend,
     this.pickFolder = pickFolderToSend,
@@ -24,6 +25,9 @@ class FilesScreen extends StatefulWidget {
   });
 
   final bool isDesktop;
+
+  /// Cap on the send column. Desktop passes a wider value.
+  final double maxWidth;
 
   /// Files already in step 1 (tests; the pickers need a real platform).
   @visibleForTesting
@@ -66,7 +70,11 @@ class _FilesScreenState extends State<FilesScreen> {
     super.initState();
     _files.addAll(widget.initialFiles);
     _inbox.addListener(_takeShared);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _takeShared());
+    pendingSendTarget.addListener(_takeTarget);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _takeShared();
+      _takeTarget();
+    });
     widget.takeLostPick().then(
       (r) {
         if (!mounted || (r.files.isEmpty && r.skipped.total == 0)) return;
@@ -84,8 +92,16 @@ class _FilesScreenState extends State<FilesScreen> {
   @override
   void dispose() {
     _inbox.removeListener(_takeShared);
+    pendingSendTarget.removeListener(_takeTarget);
     _text.dispose();
     super.dispose();
+  }
+
+  void _takeTarget() {
+    final id = pendingSendTarget.value;
+    if (id == null || !mounted) return;
+    pendingSendTarget.value = null;
+    setState(() => _targetId = id);
   }
 
   /// D1: files shared from another app join the list (taken once).
@@ -282,9 +298,19 @@ class _FilesScreenState extends State<FilesScreen> {
         ),
         const SizedBox(height: IdSpacing.sm),
         Text(
-          widget.isDesktop ? 'Drag files here, or' : 'Choose files to send',
+          widget.isDesktop ? 'Drop files or folders here' : 'Choose files to send',
           style: theme.textTheme.titleMedium,
+          textAlign: TextAlign.center,
         ),
+        if (widget.isDesktop)
+          Padding(
+            padding: const EdgeInsets.only(top: IdSpacing.xs),
+            child: Text(
+              'Then pick a device below',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
         const SizedBox(height: IdSpacing.sm),
         FilledButton.icon(
           style: FilledButton.styleFrom(
@@ -411,9 +437,7 @@ class _FilesScreenState extends State<FilesScreen> {
         return Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: IdLayout.maxContentWidth,
-            ),
+            constraints: BoxConstraints(maxWidth: widget.maxWidth),
             child: Padding(
               padding: const EdgeInsets.all(IdSpacing.md),
               child: Column(

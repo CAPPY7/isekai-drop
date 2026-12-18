@@ -22,10 +22,12 @@ import 'direct_save.dart';
 import 'identity.dart';
 
 /// Bytes the receiving lane collects before one file write.
-const int kLaneWriteBlock = 4 * 1024 * 1024;
+/// Audit #68: 1 MiB (was 4) so a phone does not hold a large unread block.
+const int kLaneWriteBlock = 1024 * 1024;
 
 /// Bytes the sending side may have queued for its lane isolate.
-const int kLaneMaxInFlight = 16 * 1024 * 1024;
+/// Audit #68: 2 MiB (was 16) so the isolate cannot pile up a whole file.
+const int kLaneMaxInFlight = 2 * 1024 * 1024;
 
 /// 0.10.2: a lane can use several TCP connections ("streams"). The byte
 /// stream is cut into stripes of this size, sent round-robin: stripe k goes
@@ -69,12 +71,10 @@ String newLaneToken() => randomHex(32);
 
 // ------------------------------------------------------------ socket tuning
 
-/// Large socket buffers, but only where the limit can be checked: on Linux
-/// and Android the kernel caps (and doubles) the value, and setting it turns
-/// off automatic tuning, so it is set only when net.core.*mem_max allows at
-/// least [bytes]. Elsewhere the OS keeps its own automatic tuning.
-/// Returns a short note for the Speed test report.
-String tuneSocketBuffers(Socket s, {int bytes = 4 * 1024 * 1024}) {
+/// Socket buffers stay modest. A 4 MiB buffer on every stream (and both
+/// directions) pinned a lot of RAM on phones. 256 KiB is enough for a
+/// steady send; the kernel may still use its own smaller automatic size.
+String tuneSocketBuffers(Socket s, {int bytes = 256 * 1024}) {
   if (!(Platform.isLinux || Platform.isAndroid)) return 'os-auto';
   int? max(String name) {
     try {
@@ -531,7 +531,6 @@ Future<void> _serverMain(_ServerArgs a) async {
       var pend = <Uint8List>[];
       var pendLen = 0;
       Future<void>? writing;
-      var lastReport = 0;
       var reported = 0;
       final sw = Stopwatch()..start();
       Future<void> kick() async {
@@ -591,9 +590,11 @@ Future<void> _serverMain(_ServerArgs a) async {
         pendLen += piece.length;
         got += piece.length;
         if (pendLen >= kLaneWriteBlock) await kick();
-        final ms = sw.elapsedMilliseconds;
-        if (ms - lastReport >= 50) {
-          lastReport = ms;
+        // Report bytes already read before waiting for the next chunk.
+        // Holding this back (the old 50 ms timer) deadlocks flow control:
+        // the sender stops until it hears about these bytes, so the next
+        // chunk never arrives.
+        if (got > reported) {
           back.send(['p', got - reported]);
           reported = got;
         }

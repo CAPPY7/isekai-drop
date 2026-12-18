@@ -48,6 +48,33 @@ void main() {
       expect(sanitizeFileName('name. . '), 'name');
       expect(sanitizeFileName('x' * 300 + '.jpg').length, 180);
       expect(sanitizeFileName('x' * 300 + '.jpg'), endsWith('.jpg'));
+      // U+202E would display "photo<RLO>gpj.exe" as a photo named photoexe.jpg.
+      const disguised = 'photo\u202Egpj.exe';
+      expect(sanitizeFileName(disguised), 'photogpj.exe');
+      expect(isRiskyFileName(disguised), isTrue);
+      for (final mark in [
+        '\u061C',
+        '\u200E',
+        '\u200F',
+        '\u202A',
+        '\u202B',
+        '\u202C',
+        '\u202D',
+        '\u202E',
+        '\u2066',
+        '\u2067',
+        '\u2068',
+        '\u2069',
+        '\uFEFF',
+      ]) {
+        expect(sanitizeFileName('shot$mark.jpg.exe'), 'shot.jpg.exe');
+        expect(isRiskyFileName('shot$mark.jpg.exe'), isTrue);
+      }
+      expect(isRiskyFileName('vacation.jpg'), isFalse);
+      expect(isRiskyFileName('setup.APK'), isTrue);
+      expect(isRiskyFileName('run.bat'), isTrue);
+      expect(isRiskyFileName('note.txt'), isFalse);
+      expect(riskyFileWarning(['setup.apk']), contains('install'));
     });
 
     test('existing files are never overwritten', () async {

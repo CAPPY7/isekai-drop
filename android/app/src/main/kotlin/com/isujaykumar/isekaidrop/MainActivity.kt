@@ -2,6 +2,7 @@ package com.isujaykumar.isekaidrop
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
@@ -254,7 +255,7 @@ class MainActivity : FlutterFragmentActivity() {
                     // after the app explained why).
                     "askNotifications" -> askNotifications(result)
                     // D4: "Open" / "Show in folder" after receiving.
-                    "openReceived" -> result.success(openReceived(call.argument<String>("path") ?: ""))
+                    "openReceived" -> openReceived(call.argument<String>("path") ?: "", result)
                     "openReceiveFolder" -> result.success(openReceiveFolder())
                     // E1: a received http/https link, only after the user taps Open.
                     "openLink" -> result.success(openLink(call.argument<String>("url") ?: ""))
@@ -553,14 +554,77 @@ class MainActivity : FlutterFragmentActivity() {
 
     // ------------------------------------------------- D4: open received
 
+    private val riskyExtensions = setOf(
+        "apk", "exe", "msi", "dmg", "bat", "cmd", "sh", "scr",
+    )
+
+    /** Same hidden characters file-name cleaning drops, so a disguised
+     *  installer (photo + reverse-text + "gpj.exe") still warns. */
+    private fun isRiskyReceivedName(name: String): Boolean {
+        val cleaned = name.replace(
+            Regex("[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]"),
+            "",
+        ).lowercase()
+        val dot = cleaned.lastIndexOf('.')
+        if (dot <= 0 || dot == cleaned.length - 1) return false
+        return cleaned.substring(dot + 1) in riskyExtensions
+    }
+
     /** Opens a file this app saved, with the app the user picks. Only
      *  "Downloads/Isekai Drop/..." items (Android 10+) or files inside the
-     *  legacy "Isekai Drop" folder (Android 9-). Read access only. */
-    private fun openReceived(path: String): Boolean {
-        try {
-            val uri: Uri = if (path.startsWith("Downloads/Isekai Drop/") && Build.VERSION.SDK_INT >= 29) {
+     *  legacy "Isekai Drop" folder (Android 9-). Read access only.
+     *  Installers and programs ask in plain English first. */
+    private fun openReceived(path: String, result: MethodChannel.Result) {
+        val target = resolveReceived(path)
+        if (target == null) {
+            result.success(false)
+            return
+        }
+        val (uri, name) = target
+        if (!isRiskyReceivedName(name)) {
+            result.success(viewReceived(uri))
+            return
+        }
+        if (isFinishing) {
+            result.success(false)
+            return
+        }
+        var replied = false
+        fun reply(ok: Boolean) {
+            if (replied) return
+            replied = true
+            result.success(ok)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("This file can install a program")
+            .setMessage(
+                "\"$name\" is an installer or a program. Open it only if you " +
+                    "trust the person who sent it. Opening it can install software on this phone.",
+            )
+            .setNegativeButton("Don't open") { _, _ -> reply(false) }
+            .setPositiveButton("Open anyway") { _, _ -> reply(viewReceived(uri)) }
+            .setOnCancelListener { reply(false) }
+            .show()
+    }
+
+    private fun viewReceived(uri: Uri): Boolean = try {
+        val type = contentResolver.getType(uri) ?: "*/*"
+        startActivity(
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, type)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    /** The content link and file name, or null when the path is not ours. */
+    private fun resolveReceived(path: String): Pair<Uri, String>? {
+        return try {
+            if (path.startsWith("Downloads/Isekai Drop/") && Build.VERSION.SDK_INT >= 29) {
                 val rel = path.removePrefix("Downloads/")
-                if (rel.split('/').any { it == ".." || it == "." || it.isEmpty() }) return false
+                if (rel.split('/').any { it == ".." || it == "." || it.isEmpty() }) return null
                 val name = rel.substringAfterLast('/')
                 val dir = Environment.DIRECTORY_DOWNLOADS + "/" + rel.substringBeforeLast('/') + "/"
                 var found: Uri? = null
@@ -577,24 +641,20 @@ class MainActivity : FlutterFragmentActivity() {
                         )
                     }
                 }
-                found ?: return false
+                val uri = found ?: return null
+                uri to name
             } else if (path.startsWith("/")) {
                 val f = File(path).canonicalFile
                 val base = legacyBase().canonicalPath
-                if (!f.path.startsWith(base + File.separator) || !f.isFile) return false
-                androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f)
+                if (!f.path.startsWith(base + File.separator) || !f.isFile) return null
+                androidx.core.content.FileProvider.getUriForFile(
+                    this, "$packageName.files", f,
+                ) to f.name
             } else {
-                return false
+                null
             }
-            val type = contentResolver.getType(uri) ?: "*/*"
-            startActivity(
-                Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(uri, type)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-            return true
         } catch (_: Exception) {
-            return false // no app for this type, or not found
+            null
         }
     }
 

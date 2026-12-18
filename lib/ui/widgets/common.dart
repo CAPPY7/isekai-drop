@@ -6,12 +6,13 @@ import '../theme/design_tokens.dart';
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
-    required this.title,
+    this.title,
     required this.child,
     this.trailing,
   });
 
-  final String title;
+  /// Null hides the header (a screen can put its own label above the card).
+  final String? title;
   final Widget child;
   final Widget? trailing;
 
@@ -31,21 +32,23 @@ class SectionCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleMedium,
+              if (title != null) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          title!,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                       ),
                     ),
-                  ),
-                  ?trailing,
-                ],
-              ),
-              const SizedBox(height: IdSpacing.sm),
+                    ?trailing,
+                  ],
+                ),
+                const SizedBox(height: IdSpacing.sm),
+              ],
               child,
             ],
           ),

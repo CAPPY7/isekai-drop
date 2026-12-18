@@ -1,13 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../engine/transfer_engine.dart';
 import '../app_scope.dart';
 import '../diag_report.dart' show kAppVersion;
 import '../pairing_flow.dart';
+import '../shell_nav.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/device_widgets.dart';
 import '../widgets/discovery_hint.dart';
+import '../widgets/radar.dart';
 import '../widgets/wifi_band.dart';
 import '../../engine/platform_engine.dart' show ConnectionInfo;
 import 'transfer_screen.dart';
@@ -17,7 +21,6 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.onSend,
     required this.onConnect,
-    required this.onTrusted,
     this.networkLoad,
   });
 
@@ -26,7 +29,6 @@ class HomeScreen extends StatelessWidget {
 
   final VoidCallback onSend;
   final VoidCallback onConnect;
-  final VoidCallback onTrusted;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +38,6 @@ class HomeScreen extends StatelessWidget {
       builder: (context, _) {
         final ready = engine.startError == null && engine.listeningPort != null;
         final scheme = Theme.of(context).colorScheme;
-        final b = Theme.of(context).brightness;
         final session = engine.jobs.isNotEmpty
             ? SectionCard(
                 title: 'Transfers this session',
@@ -83,61 +84,96 @@ class HomeScreen extends StatelessWidget {
                 ),
               )
             : null;
+        final n = engine.nearby.length;
+        final subtitle = n == 0
+            ? 'Keep this app open. Nearby devices show up here.'
+            : '$n ${n == 1 ? 'device' : 'devices'} nearby. Tap one to send.';
+        void sendTo(NearbyDevice d) {
+          final trusted = d.trusted;
+          pendingSendTarget.value = trusted != null && trusted.isTrusted
+              ? trusted.id
+              : 'nearby:${d.deviceId}';
+          onSend();
+        }
+
         final children = <Widget>[
-            // 0.11.0 (spec B10): network status first.
-            NetworkStatusLine(load: networkLoad),
-            Container(
-              padding: const EdgeInsets.all(IdSpacing.lg),
-              decoration: BoxDecoration(
-                color: IdColors.glass(b),
-                borderRadius: BorderRadius.circular(IdRadii.xl),
-                border: Border.all(color: IdColors.glassBorder(b)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ready ? 'Ready' : 'Not ready',
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Isekai Drop',
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                  const SizedBox(height: IdSpacing.xs),
-                  Text(
-                    ready
-                        ? 'Keep Isekai Drop open to receive. You will always be asked first.'
-                        : (engine.startError ?? 'Starting...'),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: IdSpacing.md),
-                  // 0.11.0 (spec A3): one primary action (Send) and one
-                  // secondary (Connect a device). No other "Connect a
-                  // device" links elsewhere.
-                  Wrap(
-                    spacing: IdSpacing.sm,
-                    runSpacing: IdSpacing.sm,
-                    children: [
-                      FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(140, 56),
-                        ),
-                        onPressed: onSend,
-                        icon: const Icon(Icons.upload_rounded),
-                        label: const Text('Send'),
-                      ),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(140, IdLayout.minTouchTarget),
-                        ),
-                        onPressed: onConnect,
-                        icon: const Icon(Icons.link),
-                        label: const Text('Connect a device'),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
+                Flexible(child: NetworkStatusLine(load: networkLoad)),
+              ],
+            ),
+            Text(
+              subtitle,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
               ),
             ),
+            if (!ready)
+              Padding(
+                padding: const EdgeInsets.only(top: IdSpacing.xs),
+                child: Text(
+                  engine.startError ?? 'Starting...',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            if (Platform.isIOS)
+              Padding(
+                padding: const EdgeInsets.only(top: IdSpacing.sm),
+                child: Text(
+                  'Keep the app open to receive. iPhone pauses transfers in the background.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            const SizedBox(height: IdSpacing.sm),
+            if (n == 0)
+              LayoutBuilder(
+                builder: (context, box) {
+                  final s = box.maxWidth.clamp(160.0, 340.0).toDouble();
+                  return Center(child: YouRadar(size: s));
+                },
+              )
+            else
+              NearbyDevicesView(
+                devices: engine.nearby,
+                onSend: onSend,
+                onTap: (d) => trustOfNearby(d).canSend
+                    ? sendTo(d)
+                    : startPairingFlow(
+                        context,
+                        d.host,
+                        d.port,
+                        peerName: d.name,
+                      ),
+              ),
+            if (n == 0) DiscoveryHint(engine: engine),
+            const SizedBox(height: IdSpacing.md),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
+              ),
+              onPressed: onSend,
+              child: const Text('Send files'),
+            ),
+            if (Platform.isIOS) ...[
+              const SizedBox(height: IdSpacing.sm),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                ),
+                onPressed: onConnect,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Scan QR'),
+              ),
+            ],
             const SizedBox(height: IdSpacing.gap),
             if (engine.interruptedSends.isNotEmpty)
               SectionCard(
@@ -253,44 +289,6 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-            SectionCard(
-              title: 'Nearby devices',
-              child: engine.nearby.isEmpty
-                  ? DiscoveryHint(engine: engine)
-                  : NearbyDevicesView(
-                      devices: engine.nearby,
-                      onSend: onSend,
-                      onTap: (d) => trustOfNearby(d).canSend
-                          ? onSend()
-                          : startPairingFlow(
-                              context,
-                              d.host,
-                              d.port,
-                              peerName: d.name,
-                            ),
-                    ),
-            ),
-            // 0.11.0: hidden while empty (pairing lives in the Connect tab).
-            if (engine.trustedDevices.isNotEmpty)
-              SectionCard(
-                title: 'Saved trusted devices',
-                trailing: TextButton(
-                  onPressed: onTrusted,
-                  child: const Text('Manage'),
-                ),
-                child: Column(
-                  children: [
-                    for (final d in engine.trustedDevices)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        minTileHeight: IdLayout.minTouchTarget,
-                        leading: Icon(platformIcon(d.platform)),
-                        title: Text(d.name),
-                        subtitle: TrustBadge(trust: trustOf(d)),
-                      ),
                   ],
                 ),
               ),

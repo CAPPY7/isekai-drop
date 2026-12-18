@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../engine/core/safe_files.dart';
 import '../../engine/platform_engine.dart' show canShareFiles, shareFiles;
 import '../../engine/transfer_engine.dart';
 import '../app_scope.dart';
@@ -11,7 +13,6 @@ import '../pairing_flow.dart' show runCodeCheckedSend;
 import '../shell_nav.dart';
 import 'benchmark_screen.dart' show saveJobAsBenchmark;
 import '../theme/design_tokens.dart';
-import '../theme/progress_bar.dart';
 import '../widgets/common.dart';
 import '../widgets/transfer_parts.dart';
 import '../widgets/wifi_band.dart';
@@ -238,6 +239,7 @@ class _TransferScreenState extends State<TransferScreen> {
   List<Widget> _active(BuildContext context) {
     final theme = Theme.of(context);
     final status = idStatus(context);
+    final sending = job.direction == JobDirection.sending;
     final pct = (job.progress * 100).floor();
     final left = job.timeLeft;
     final speed = job.currentSpeed;
@@ -270,140 +272,154 @@ class _TransferScreenState extends State<TransferScreen> {
       _ => ('', null, null),
     };
     final chip = _chip();
+    final speedText = speed == null ? 'measuring...' : formatSpeed(speed);
+    final leftText = left == null ? null : _fmtDuration(left);
     return [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            sending ? 'Sending to' : 'Receiving from',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Text(
+            job.peerName,
+            style: theme.textTheme.headlineSmall,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: IdSpacing.sm),
+          Wrap(
+            spacing: IdSpacing.sm,
+            runSpacing: IdSpacing.sm,
+            children: [
+              ?chip,
+              const _InfoChip(icon: Icons.lock_outline, text: 'Encrypted'),
+            ],
+          ),
+        ],
+      ),
+      if (job.route != null && job.routeNote != null)
+        Text(job.routeNote!, style: theme.textTheme.bodySmall),
+      const SizedBox(height: IdSpacing.md),
+      Center(
+        child: Semantics(
+          container: true,
+          label: 'Progress $pct percent',
+          excludeSemantics: true,
+          child: _ProgressRing(
+            progress: job.state == JobState.waiting ? null : job.progress,
+            still: still,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '$pct%',
+                  key: const ValueKey('transfer-percent'),
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  speedText,
+                  key: const ValueKey('transfer-speed'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: IdSpacing.md),
       Card(
         child: Padding(
-          padding: const EdgeInsets.all(IdSpacing.lg),
+          padding: const EdgeInsets.all(IdSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _header(context),
-              if (chip != null) ...[const SizedBox(height: IdSpacing.sm), chip],
-              if (job.route != null && job.routeNote != null) ...[
-                const SizedBox(height: IdSpacing.xs),
-                Text(job.routeNote!, style: theme.textTheme.bodySmall),
-              ],
-              const SizedBox(height: IdSpacing.lg),
-              Semantics(
-                container: true,
-                label: 'Progress $pct percent',
-                excludeSemantics: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$pct%',
-                      key: const ValueKey('transfer-percent'),
-                      style: theme.textTheme.displaySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: IdSpacing.sm),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: job.state == JobState.waiting
-                          ? const IdProgressBar()
-                          : TweenAnimationBuilder<double>(
-                              // Spec E24: progress glides, not jumps.
-                              tween: Tween(end: job.progress),
-                              duration: still
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 400),
-                              builder: (_, v, _) => IdProgressBar(value: v),
-                            ),
-                    ),
-                  ],
-                ),
+              Text(
+                jobTitle(job.fileNames, job.fileCount),
+                key: const ValueKey('transfer-title'),
+                style: theme.textTheme.titleMedium,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: IdSpacing.sm),
+              const SizedBox(height: IdSpacing.xs),
               Text(
                 '${formatBytes(job.bytesDone)} of ${formatBytes(job.totalBytes)}'
+                '${leftText == null ? '' : ' · about $leftText left'}'
                 ' · ${job.filesDone} of ${job.fileCount} files verified',
-                style: theme.textTheme.bodyMedium,
-              ),
-              if (statusText.isNotEmpty) ...[
-                const SizedBox(height: IdSpacing.sm),
-                Row(
-                  children: [
-                    Icon(icon, size: 20, color: color),
-                    const SizedBox(width: IdSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        statusText,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: color,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: IdSpacing.md),
-              Wrap(
-                spacing: IdSpacing.lg,
-                runSpacing: IdSpacing.sm,
-                children: [
-                  _Stat(
-                    label: 'Speed',
-                    value: speed == null ? 'measuring...' : formatSpeed(speed),
-                    valueKey: 'transfer-speed',
-                  ),
-                  _Stat(
-                    label: 'Time left',
-                    value: left == null ? '-' : _fmtDuration(left),
-                  ),
-                ],
-              ),
-              if (_speeds.length >= 2) ...[
-                const SizedBox(height: IdSpacing.sm),
-                SpeedSparkline(values: List.of(_speeds)),
-              ],
-              // 0.9.2: 2.4 GHz hint for the router Wi-Fi (Android).
-              if (job.route == null || job.route == LinkRoute.router)
-                const WifiBandLine(),
-              if (job.resumedBytes > 0)
-                Text(
-                  'Continued an earlier attempt: ${formatBytes(job.resumedBytes)} '
-                  'were already on the receiver (not counted in speed).',
-                  style: theme.textTheme.bodySmall,
-                ),
-              const SizedBox(height: IdSpacing.lg),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('transfer-pause'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 56),
-                      ),
-                      onPressed: !job.canPause
-                          ? null
-                          : job.paused
-                          ? job.resume
-                          : job.pause,
-                      icon: Icon(job.paused ? Icons.play_arrow : Icons.pause),
-                      label: Text(job.paused ? 'Resume' : 'Pause'),
-                    ),
-                  ),
-                  // Spec D15: well apart, so Cancel is not hit by mistake.
-                  const SizedBox(width: IdSpacing.md),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('transfer-cancel'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 56),
-                        foregroundColor: status.danger,
-                      ),
-                      onPressed: () => _cancel(context),
-                      icon: const Icon(Icons.close),
-                      label: const Text('Cancel'),
-                    ),
-                  ),
-                ],
+                style: theme.textTheme.bodySmall,
               ),
             ],
           ),
         ),
+      ),
+      if (statusText.isNotEmpty)
+        Row(
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: IdSpacing.sm),
+            Expanded(
+              child: Text(
+                statusText,
+                style: theme.textTheme.titleSmall?.copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
+      if (_speeds.length >= 2) SpeedSparkline(values: List.of(_speeds)),
+      if (job.route == null || job.route == LinkRoute.router)
+        const WifiBandLine(),
+      if (job.resumedBytes > 0)
+        Text(
+          'Continued an earlier attempt: ${formatBytes(job.resumedBytes)} '
+          'were already on the receiver (not counted in speed).',
+          style: theme.textTheme.bodySmall,
+        ),
+      const SizedBox(height: IdSpacing.lg),
+      Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              key: const ValueKey('transfer-pause'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 56),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              onPressed: !job.canPause
+                  ? null
+                  : job.paused
+                  ? job.resume
+                  : job.pause,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(job.paused ? 'Resume' : 'Pause'),
+              ),
+            ),
+          ),
+          const SizedBox(width: IdSpacing.md),
+          Expanded(
+            child: OutlinedButton(
+              key: const ValueKey('transfer-cancel'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 56),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                foregroundColor: status.danger,
+                side: BorderSide(color: status.danger),
+              ),
+              onPressed: () => _cancel(context),
+              child: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Cancel'),
+              ),
+            ),
+          ),
+        ],
       ),
       Text(
         'Keep Isekai Drop open on both devices until it finishes. '
@@ -491,7 +507,7 @@ class _TransferScreenState extends State<TransferScreen> {
                     _btn(
                       'Open',
                       Icons.open_in_new,
-                      () => _tell(context, openSavedFile(job.savedTo.first)),
+                      () => unawaited(_openReceived(context, job)),
                     ),
                   if (openable)
                     _btn(
@@ -535,6 +551,43 @@ class _TransferScreenState extends State<TransferScreen> {
           textAlign: TextAlign.center,
         ),
     ];
+  }
+
+  /// D4: a plain message when the file or folder could not be opened.
+  /// Android shows its own warning for installers inside openReceived, so
+  /// this screen does not ask a second time there.
+  static Future<void> _openReceived(
+    BuildContext context,
+    TransferJob job,
+  ) async {
+    final path = job.savedTo.first;
+    final risky = job.fileNames.where(isRiskyFileName).toList();
+    if (risky.isEmpty && isRiskyFileName(path)) risky.add(path);
+    if (risky.isNotEmpty && !Platform.isAndroid) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('This file can install a program'),
+          content: Text(
+            riskyFileWarning(risky),
+            key: const ValueKey('risky-open'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text("Don't open"),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Open anyway'),
+            ),
+          ],
+        ),
+      );
+      if (go != true || !context.mounted) return;
+    }
+    if (!context.mounted) return;
+    await _tell(context, openSavedFile(path));
   }
 
   /// D4: a plain message when the file or folder could not be opened.
@@ -722,33 +775,131 @@ class _TransferScreenState extends State<TransferScreen> {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value, this.valueKey});
+class _InfoChip extends StatelessWidget {
+  const _InfoChip({required this.icon, required this.text});
 
-  final String label;
-  final String value;
-  final String? valueKey;
+  final IconData icon;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      container: true,
-      label: '$label: $value',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: theme.textTheme.bodySmall),
-          Text(
-            value,
-            key: valueKey == null ? null : ValueKey<String>(valueKey!),
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
+    final scheme = Theme.of(context).colorScheme;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: IdSpacing.md,
+          vertical: IdSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(IdRadii.pill),
+          border: Border.all(color: scheme.outline),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: scheme.onSurface),
+            const SizedBox(width: IdSpacing.xs),
+            Text(
+              text,
+              style: TextStyle(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProgressRing extends StatelessWidget {
+  const _ProgressRing({
+    required this.progress,
+    required this.still,
+    required this.child,
+  });
+
+  /// Null while waiting (no measured progress yet).
+  final double? progress;
+  final bool still;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    final track = Theme.of(context).colorScheme.outline;
+    final value = progress;
+    Widget ring(double v, double size) => SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: Size.square(size),
+            painter: _RingPainter(progress: v, color: color, track: track),
+          ),
+          Padding(
+            padding: EdgeInsets.all(size * 0.18),
+            child: FittedBox(fit: BoxFit.scaleDown, child: child),
           ),
         ],
       ),
     );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = box.maxWidth.clamp(140.0, 220.0).toDouble();
+        if (value == null || still) return ring(value ?? 0, size);
+        return TweenAnimationBuilder<double>(
+          tween: Tween(end: value),
+          duration: const Duration(milliseconds: 400),
+          builder: (_, v, _) => ring(v, size),
+        );
+      },
+    );
   }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({
+    required this.progress,
+    required this.color,
+    required this.track,
+  });
+
+  final double progress;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - 8;
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round
+      ..color = track;
+    canvas.drawCircle(c, r, base);
+    final sweep = (progress.clamp(0.0, 1.0)) * 6.283185307179586;
+    if (sweep <= 0) return;
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      -1.5707963267948966,
+      sweep,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..strokeCap = StrokeCap.round
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.progress != progress || old.color != color || old.track != track;
 }

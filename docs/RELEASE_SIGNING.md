@@ -11,9 +11,10 @@ and approved a NEW one. It was generated on the build box (PKCS12, RSA 4096,
   `ISEKAI_RELEASE_STORE_PASSWORD`, `ISEKAI_RELEASE_KEY_PASSWORD`,
   `ISEKAI_RELEASE_KEY_ALIAS` (= `isekai-drop`).
 - `.github/workflows/android.yml` (every push to main, and the latest-build
-  files) signs with this key when all 4 secrets exist, checks the APK
-  fingerprint, and deletes the temp keystore. Without the secrets it falls back
-  to the dev key with a "DEV-signed build" warning.
+  files) signs with this key, checks the APK fingerprint, and deletes the
+  temp keystore. If any of the 4 secrets is missing, that build fails. It
+  does not fall back to the dev key. The release workflow also attaches a
+  checksum list for the built APK files.
 - The owner keeps the backup (key file + passwords). GitHub secrets cannot be
   read back: **without the backup the key cannot be recovered**, and every
   phone would need another uninstall/reinstall.

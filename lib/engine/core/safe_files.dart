@@ -12,8 +12,14 @@ const _reserved = {
 
 /// Makes a received file name safe: no folders, no "..", no hidden files,
 /// no control or Windows-forbidden characters, no reserved device names.
+/// Also strips Unicode direction overrides (U+202E and the same set device
+/// names drop) so a reversed name cannot display as a photo.
 String sanitizeFileName(String raw) {
   var name = raw.split(RegExp(r'[/\\]')).last;
+  name = name.replaceAll(
+    RegExp(r'[\u061C\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]'),
+    '',
+  );
   name = name.replaceAll(RegExp(r'[\x00-\x1F\x7F<>:"|?*]'), '_').trim();
   while (name.startsWith('.')) {
     name = name.substring(1);
@@ -28,6 +34,37 @@ String sanitizeFileName(String raw) {
     name = name.substring(0, 180 - keep.length) + keep;
   }
   return name;
+}
+
+/// Installers and scripts. Opening one can install or run a program.
+/// Keep this list in step with MainActivity.isRiskyReceivedName.
+const riskyFileExtensions = {
+  '.apk',
+  '.exe',
+  '.msi',
+  '.dmg',
+  '.bat',
+  '.cmd',
+  '.sh',
+  '.scr',
+};
+
+/// True when [raw] is an installer or a program, after the same name
+/// cleaning a receive uses (so a disguised ".apk" still counts).
+bool isRiskyFileName(String raw) {
+  final cleaned = sanitizeFileName(raw).toLowerCase();
+  final ext = p.extension(cleaned);
+  return riskyFileExtensions.contains(ext);
+}
+
+/// Plain-English warning shown before a person accepts or opens one of
+/// these files. [names] are the risky ones only.
+String riskyFileWarning(List<String> names) {
+  final shown = names.take(3).map(sanitizeFileName).join(', ');
+  final extra = names.length > 3 ? ' (and ${names.length - 3} more)' : '';
+  return 'Warning: $shown$extra can install or run a program. '
+      'Only continue if you trust the person who sent it. '
+      'Opening it can install software on this device.';
 }
 
 bool isInsideDirectory(Directory dir, String path) =>

@@ -18,9 +18,9 @@ From 0.11.1, APKs built by GitHub on `main` (and the latest-build files) are
 signed with the owner's **release key** (certificate SHA-256
 `8131623f17c711dc42322f2ba9b6426edd298de27f783ffdbd30d04e30a9049b`). The key is never committed: CI reads it
 from 4 repository secrets (docs/RELEASE_SIGNING.md). If those secrets are
-missing (e.g. a fork) CI falls back to the public dev key
-(`android/app/isekai-drop-dev.jks`, SHA-256 5b36eeb0...b257c1) and the run
-shows a "DEV-signed build" warning. Local and debug builds use the dev key.
+missing (e.g. a fork) that GitHub build fails instead of signing with the
+public dev key. Local and debug builds still use the dev key
+(`android/app/isekai-drop-dev.jks`).
 **One-time reinstall:** a phone with a dev-signed build (0.11.0 or older)
 must uninstall Isekai Drop once before installing 0.11.1 (different key);
 pairings and history are lost, received files stay. After that, updates

@@ -38,10 +38,11 @@ No home-made cryptography: TLS is BoringSSL inside Flutter/Dart (`dart:io`
    servers reject `pair_hello`: update both devices.
 2. Both devices can compute a 16-digit code = SHA-256("isekai-drop-pairing-v1|fp1|fp2")
    (fingerprints sorted) → first 8 bytes mod 10^16.
-3. 0.9.1 one-tap: A sends `pair_req` with its certificate AT ONCE (no
-   button on A). B asks its user ONE question, "Accept NAME?", and shows
-   the code small as an optional check. Older versions asked A's user to
-   tap "Codes match" first.
+3. Plain first pairing: A sends `pair_req` at once so B can show the code.
+   A's user must confirm the codes match before pairing finishes (the
+   button says "Codes match"). B's user must tick "the other screen shows
+   this same code" before Accept works. A QR scan already checked the key,
+   so that path stays one tap and may show file names immediately.
    `pair_req` may carry `offer` = `{count, bytes, tid, names[<=3]}` when A
    wants to send files right away ("send to a nearby device that is not
    paired"). B then asks "NAME wants to send you N files (X MB) - Accept?".
@@ -52,16 +53,14 @@ No home-made cryptography: TLS is BoringSSL inside Flutter/Dart (`dart:io`
    `offer` with that tid starts without a second question. A different
    tid, a second send, or a later send asks normally.
 4. If B approves, B saves A as **trusted** and replies `pair_ok`; A saves B
-   as trusted. **Verified** only if A scanned B's QR code (key matched) or
-   the user compared the code (Trusted devices > Check code). Re-pairing
-   never downgrades an already Verified device.
-5. Trust on first use (TOFU): if nobody compares the code, a device in the
-   middle on the same network during that FIRST pairing could pose as the
-   other device. After pairing the keys are pinned, so a later attacker is
-   refused. Comparing the code (or QR pairing) rules this out: a device in
-   the middle would produce different codes on the two screens; 16 digits
-   (~53 bits) make forcing a match impractical. Auto-receive works only
-   for Verified devices.
+   as trusted. **Verified** when A scanned B's QR code, when A's user
+   compared the code, or when B's user ticked that the codes match.
+   Re-pairing never downgrades an already Verified device.
+5. Already-paired devices keep one-tap send (no code question). A first
+   pairing that nobody checks is no longer offered in the app screens.
+   Comparing the code (or QR pairing) rules out a device in the middle on
+   the first connection: that attacker would produce different codes on
+   the two screens. Auto-receive works only for Verified devices.
 
 ## Sessions (every connection after pairing)
 - Mutual TLS: A presents its certificate. B's TLS context trusts **only**
@@ -81,14 +80,21 @@ No home-made cryptography: TLS is BoringSSL inside Flutter/Dart (`dart:io`
 - Per file: `file` → data frames (read and written in pieces, never the whole
   file in memory) → `file_end` with SHA-256 → receiver compares its own
   SHA-256 of the received bytes → `file_ok` or `file_bad`.
+- Optional flow control (older apps ignore it; protocol version stays 1):
+  the offer may include `"flow": 1`. The receiver copies `"flow": 1` onto
+  `accept` only when it understands it. It then sends
+  `{"t":"credit","n": <absolute bytes of this file already read>}` about
+  every 1 MiB. The sender stays at most about 2 MiB ahead of the last
+  credit. If `accept` has no `"flow"`, the sender does not wait.
 - Received data goes to a hidden temp file `.isekai-<random>.part`. Only after
   the hash matches is it moved to the final name (Android 10+: written
   straight into a hidden Downloads item instead, see 0.11.4 C1; Android 9
   and older: copied into Downloads/Isekai Drop, then the temp file is
   deleted). On any failure the temp file is deleted. Existing files are
   never overwritten ("name (1).ext").
-- File names are cleaned: folders, `..`, hidden dots, control and Windows-
-  forbidden characters and reserved names (CON, NUL...) are removed.
+- File names are cleaned: folders, `..`, hidden dots, control characters,
+  Unicode direction overrides (so a program cannot be disguised as a photo),
+  Windows-forbidden characters and reserved names (CON, NUL...) are removed.
 - Leftover `.part` files from crashes are deleted at next start.
 
 ## Phase 4 additions (still protocol version 1, backward compatible)
@@ -107,7 +113,8 @@ No home-made cryptography: TLS is BoringSSL inside Flutter/Dart (`dart:io`
   files on loopback went from 22.6 s to 1.5 s).
 
 ## What is built (summary, 0.12.2)
-- Pairing (one tap, optional code / QR check), mutual-TLS sessions with
+- Pairing (plain first pairing asks both people to compare the code; QR
+  and already-paired devices stay one tap), mutual-TLS sessions with
   pinned keys, files and folders, pause/resume, a send queue, resume after
   an interruption or restart (Phase 6), auto-receive and "Always allow"
   for Verified devices, real History, Bonjour + UDP discovery, a speed

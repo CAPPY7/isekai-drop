@@ -206,42 +206,35 @@ class _Portal extends StatelessWidget {
           ),
           Semantics(
             button: true,
-            label: 'Drop to send',
+            label: 'You',
             child: Material(
-              color: IdColors.portalFill(b),
-              shape: CircleBorder(
-                side: BorderSide(color: IdColors.accentPurple, width: 3),
-              ),
+              color: Colors.transparent,
+              shape: const CircleBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: onSend,
-                child: SizedBox(
-                  width: 116,
-                  height: 116,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ShaderMask(
-                        shaderCallback: (r) =>
-                            IdColors.gradient(b).createShader(r),
-                        child: const Icon(
-                          Icons.upload_rounded,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Drop to send',
-                        style: TextStyle(
-                          fontFamily: IdFonts.display,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
+                child: Container(
+                  width: 84,
+                  height: 84,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFFDDD6FF), IdColors.accentPurple],
+                    ),
+                  ),
+                  child: const Text(
+                    'YOU',
+                    style: TextStyle(
+                      fontFamily: IdFonts.display,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      letterSpacing: 0.6,
+                      color: IdColors.pillText,
+                    ),
                   ),
                 ),
               ),
@@ -281,9 +274,6 @@ class _DeviceBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final trust = trustOfNearby(device);
     final b = Theme.of(context).brightness;
-    final initial = device.name.trim().isEmpty
-        ? '?'
-        : device.name.trim()[0].toUpperCase();
     final linked = trust.canSend;
     return Semantics(
       button: true,
@@ -307,14 +297,10 @@ class _DeviceBubble extends StatelessWidget {
                   width: 2,
                 ),
               ),
-              child: Text(
-                initial,
-                style: TextStyle(
-                  fontFamily: IdFonts.display,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
+              child: Icon(
+                platformIcon(device.platform),
+                size: 26,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 2),

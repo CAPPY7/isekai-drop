@@ -17,6 +17,11 @@ class IdColors {
   /// Light-theme link / primary. Dark enough for white button text (7.8:1).
   static const Color linkLight = Color(0xFF4A2FD8);
 
+  /// Light lavender used for the main action pill (dark theme).
+  /// Text on it is near-black, so it stays easy to read.
+  static const Color pill = Color(0xFFC4B5FD);
+  static const Color pillText = Color(0xFF14121C);
+
   /// Light-theme gradient end. Darker than the design's #0A8FC4 (3.7:1)
   /// so white text stays at least 4.5:1 (#0878A6 is 4.9:1).
   static const Color gradientCyanLight = Color(0xFF0878A6);

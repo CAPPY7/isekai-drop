@@ -73,3 +73,11 @@ releases/
 *.ipa
 # Scratch files left over from the capability check
 test.txt
+
+# grok-god-mode: local run log and generated dashboard
+.grok/god-mode/ledger.jsonl
+.grok/god-mode/dashboard/
+.grok/god-mode/pr.md
+
+# Local Grok helper files — do not push
+.grok/
