@@ -11,17 +11,17 @@ environment:
 dependencies:
   basic_utils: ^5.8.2
   convert: ^3.1.2
-  crypto: ^3.0.7
-  desktop_drop: ^0.8.0
+  crypto: ^3.0.8
+  desktop_drop: ^0.8.4
   ffi: ^2.1.0
   file_selector: ^1.1.0
   flutter:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
-  mobile_scanner: ^7.4.2
+  mobile_scanner: ^7.5.1
   multicast_dns: ^0.3.3+1
   path: ^1.9.1
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   qr_flutter: ^4.1.0
   shared_preferences: ^2.5.6
 
