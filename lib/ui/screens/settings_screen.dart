@@ -108,29 +108,35 @@ class SettingsScreen extends StatelessWidget {
                       segments: const [
                         ButtonSegment(
                           value: ThemeMode.system,
-                          label: Text(
-                            'System',
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'System',
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
                           ),
                         ),
                         ButtonSegment(
                           value: ThemeMode.dark,
-                          label: Text(
-                            'Dark',
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Dark',
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
                           ),
                         ),
                         ButtonSegment(
                           value: ThemeMode.light,
-                          label: Text(
-                            'Light',
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Light',
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
                           ),
                         ),
                       ],

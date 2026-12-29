@@ -311,8 +311,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: IdSpacing.md),
 
-              // Quick Pick Row: all 5 actions fit cleanly without clipping on phones
-              if (isDesktop)
+              // Quick Pick Row: 5 equal tiles on normal phones; wrap cleanly on narrow/large-text
+              if (isDesktop ||
+                  MediaQuery.sizeOf(context).width < 360 ||
+                  MediaQuery.textScalerOf(context).scale(1) > 1.15)
                 Wrap(
                   spacing: IdSpacing.sm,
                   runSpacing: IdSpacing.sm,
@@ -518,7 +520,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       DiscoveryHint(engine: engine),
-                      if (isDesktop)
+                      if (isDesktop &&
+                          !(Platform.isAndroid || Platform.isIOS))
                         Padding(
                           padding: const EdgeInsets.only(top: IdSpacing.sm),
                           child: Text(

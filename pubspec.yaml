@@ -3,7 +3,7 @@ description: "Isekai Drop - private, direct file sharing between your own device
 publish_to: 'none'
 
 # versionCode/build number is overridden in CI with the GitHub run number.
-version: 0.12.4+17
+version: 0.12.5+18
 
 environment:
   sdk: ^3.13.5
@@ -33,6 +33,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/icon/icon.png
   fonts:
     - family: Inter
       fonts:

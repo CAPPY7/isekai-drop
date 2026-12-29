@@ -7,7 +7,7 @@ void main() {
     for (final g in allGuides) {
       await t.pumpWidget(MaterialApp(home: GuideScreen(guide: g)));
       expect(find.text(g.title), findsOneWidget);
-      expect(find.text('1'), findsOneWidget);
+      expect(find.text('1.'), findsOneWidget);
       expect(t.takeException(), isNull);
     }
   });

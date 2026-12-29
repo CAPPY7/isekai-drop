@@ -76,31 +76,33 @@ class StateMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(IdSpacing.lg),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(height: IdSpacing.sm),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium,
-          ),
-          if (message != null) ...[
-            const SizedBox(height: IdSpacing.xs),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(IdSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(height: IdSpacing.sm),
             Text(
-              message!,
+              title,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.titleMedium,
             ),
+            if (message != null) ...[
+              const SizedBox(height: IdSpacing.xs),
+              Text(
+                message!,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            if (action != null) ...[
+              const SizedBox(height: IdSpacing.md),
+              action!,
+            ],
           ],
-          if (action != null) ...[
-            const SizedBox(height: IdSpacing.md),
-            action!,
-          ],
-        ],
+        ),
       ),
     );
   }
