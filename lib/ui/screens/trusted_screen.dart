@@ -11,32 +11,14 @@ class TrustedDevicesScreen extends StatelessWidget {
   Future<void> _rename(BuildContext context, TrustedDevice d) async {
     final engine = AppScope.of(context).engine;
     final messenger = ScaffoldMessenger.of(context);
-    final controller = TextEditingController(text: d.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Rename device'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 40,
-          decoration: const InputDecoration(
-            labelText: 'New name (only on this device)',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, controller.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+    final name = await showTextInputDialog(
+      context,
+      title: 'Rename device',
+      initialValue: d.name,
+      hintText: 'Name shown on this device',
+      primaryLabel: 'Save',
+      maxLength: 40,
     );
-    controller.dispose();
     if (name == null || name.isEmpty) return;
     try {
       await engine.renameTrustedDevice(d.id, name);

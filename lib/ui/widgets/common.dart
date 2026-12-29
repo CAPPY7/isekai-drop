@@ -23,10 +23,7 @@ class SectionCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: IdSpacing.cardGap),
       child: Material(
         color: IdGlass.fill(b),
-        elevation: b == Brightness.dark ? 0 : 1,
-        shadowColor: b == Brightness.dark
-            ? Colors.transparent
-            : const Color(0x0D000000),
+        elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(IdRadii.card),
         ),
@@ -109,53 +106,47 @@ class StateMessage extends StatelessWidget {
   }
 }
 
-/// Loads data and shows loading, error (with Retry), empty or the content.
-class AsyncSection<T> extends StatelessWidget {
-  const AsyncSection({
-    super.key,
-    required this.future,
-    required this.onRetry,
-    required this.isEmpty,
-    required this.empty,
-    required this.builder,
-  });
+/// Calm sentence-case heading placed above a grouped card.
+class IdSectionHeader extends StatelessWidget {
+  const IdSectionHeader(this.text, {super.key, this.trailing});
 
-  final Future<T> future;
-  final VoidCallback onRetry;
-  final bool Function(T data) isEmpty;
-  final Widget empty;
-  final Widget Function(T data) builder;
+  final String text;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<T>(
-      future: future,
-      builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) {
-          return const Padding(
-            padding: EdgeInsets.all(IdSpacing.lg),
-            child: Center(
-              child: CircularProgressIndicator(semanticsLabel: 'Loading'),
-            ),
-          );
-        }
-        if (snap.hasError) {
-          return StateMessage(
-            icon: Icons.error_outline,
-            title: 'Could not load this',
-            message: 'Something went wrong. Tap Retry to try again.',
-            action: OutlinedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-            ),
-          );
-        }
-        final data = snap.data as T;
-        return isEmpty(data) ? empty : builder(data);
-      },
+    final style = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(fontWeight: FontWeight.w600);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        IdSpacing.xs,
+        IdSpacing.sm,
+        IdSpacing.xs,
+        IdSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(header: true, child: Text(text, style: style)),
+          ),
+          ?trailing,
+        ],
+      ),
     );
   }
+}
+
+/// Thin hairline separating rows inside a single grouped card.
+class IdRowDivider extends StatelessWidget {
+  const IdRowDivider({super.key, this.indent = 0});
+
+  final double indent;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(left: indent),
+    child: const Divider(height: IdSpacing.gap, thickness: 0.6),
+  );
 }
 
 enum DisplayTrust { verified, trusted, unknown, identityChanged, revoked }
@@ -171,52 +162,6 @@ extension DisplayTrustLabel on DisplayTrust {
 
   bool get canSend =>
       this == DisplayTrust.verified || this == DisplayTrust.trusted;
-}
-
-class TrustBadge extends StatelessWidget {
-  const TrustBadge({super.key, required this.trust});
-
-  final DisplayTrust trust;
-
-  @override
-  Widget build(BuildContext context) {
-    final (color, icon) = switch (trust) {
-      DisplayTrust.verified => (idStatus(context).success, Icons.verified_user),
-      DisplayTrust.trusted => (
-        idStatus(context).success,
-        Icons.shield_outlined,
-      ),
-      DisplayTrust.revoked => (
-        idStatus(context).danger,
-        Icons.remove_moderator_outlined,
-      ),
-      DisplayTrust.unknown => (
-        Theme.of(context).colorScheme.onSurfaceVariant,
-        Icons.help_outline,
-      ),
-      DisplayTrust.identityChanged => (
-        idStatus(context).danger,
-        Icons.gpp_bad_outlined,
-      ),
-    };
-    return Semantics(
-      label: 'Trust: ${trust.label}',
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              trust.label,
-              style: TextStyle(color: color, fontSize: IdTypeSizes.caption),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 IconData platformIcon(String p) => switch (p) {
@@ -449,7 +394,7 @@ class SettingRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.summary,
-    required this.info,
+    this.info,
     required this.control,
     this.extra,
     this.onTap,
@@ -458,7 +403,9 @@ class SettingRow extends StatelessWidget {
 
   final String title;
   final String summary;
-  final String info;
+
+  /// Optional longer explanation behind a subtle info button.
+  final String? info;
   final Widget control;
   final Widget? extra;
 
@@ -497,7 +444,7 @@ class SettingRow extends StatelessWidget {
                 ),
               ),
             ),
-            InfoTip(title: title, text: info),
+            if (info != null) InfoTip(title: title, text: info!),
             if (!stack) ...[
               if (extra != null) ...[
                 extra!,
@@ -535,7 +482,7 @@ class SettingSwitch extends StatelessWidget {
     super.key,
     required this.title,
     required this.summary,
-    required this.info,
+    this.info,
     required this.value,
     required this.onChanged,
     this.extra,
@@ -543,7 +490,7 @@ class SettingSwitch extends StatelessWidget {
 
   final String title;
   final String summary;
-  final String info;
+  final String? info;
   final bool value;
   final ValueChanged<bool>? onChanged;
   final Widget? extra;
@@ -560,6 +507,101 @@ class SettingSwitch extends StatelessWidget {
       child: Switch(value: value, onChanged: onChanged),
     ),
   );
+}
+
+/// Safe single/multi-line text dialog whose [TextEditingController] is
+/// disposed automatically by Flutter *after* the closing route animation ends.
+Future<String?> showTextInputDialog(
+  BuildContext context, {
+  required String title,
+  String initialValue = '',
+  String? hintText,
+  String primaryLabel = 'Save',
+  int? maxLength,
+  int minLines = 1,
+  int maxLines = 1,
+  bool trim = true,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _TextInputDialog(
+    title: title,
+    initialValue: initialValue,
+    hintText: hintText,
+    primaryLabel: primaryLabel,
+    maxLength: maxLength,
+    minLines: minLines,
+    maxLines: maxLines,
+    trim: trim,
+  ),
+);
+
+class _TextInputDialog extends StatefulWidget {
+  const _TextInputDialog({
+    required this.title,
+    required this.initialValue,
+    required this.hintText,
+    required this.primaryLabel,
+    required this.maxLength,
+    required this.minLines,
+    required this.maxLines,
+    required this.trim,
+  });
+
+  final String title;
+  final String initialValue;
+  final String? hintText;
+  final String primaryLabel;
+  final int? maxLength;
+  final int minLines;
+  final int maxLines;
+  final bool trim;
+
+  @override
+  State<_TextInputDialog> createState() => _TextInputDialogState();
+}
+
+class _TextInputDialogState extends State<_TextInputDialog> {
+  late final _ctrl = TextEditingController(text: widget.initialValue);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = widget.trim ? _ctrl.text.trim() : _ctrl.text;
+    Navigator.pop(context, text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final singleLine = widget.maxLines == 1;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        maxLength: widget.maxLength,
+        minLines: widget.minLines,
+        maxLines: widget.maxLines,
+        textInputAction: singleLine
+            ? TextInputAction.done
+            : TextInputAction.newline,
+        onSubmitted: singleLine ? (_) => _submit() : null,
+        decoration: InputDecoration(hintText: widget.hintText),
+      ),
+      actions: [
+        DialogActionRow(
+          secondaryLabel: 'Cancel',
+          onSecondary: () => Navigator.pop(context),
+          primaryLabel: widget.primaryLabel,
+          onPrimary: _submit,
+          minHeight: IdLayout.minTouchTarget,
+        ),
+      ],
+    );
+  }
 }
 
 /// Natural plural wording: "1 file", "2 files", etc.

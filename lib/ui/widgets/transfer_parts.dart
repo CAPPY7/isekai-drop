@@ -70,7 +70,6 @@ class RouteChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: IdGlass.inner(Theme.of(context).brightness),
             borderRadius: BorderRadius.circular(IdRadii.pill),
-            border: Border.all(color: scheme.outline),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -173,16 +172,16 @@ class SuccessCheck extends StatelessWidget {
     final color = idStatus(context).success;
     final still = MediaQuery.maybeDisableAnimationsOf(context) == true;
     final icon = Icon(
-      Icons.check_circle,
-      size: 72,
+      Icons.check_circle_rounded,
+      size: 64,
       color: color,
       semanticLabel: 'Finished',
     );
     if (still) return icon;
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.4, end: 1),
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.elasticOut,
+      tween: Tween(begin: 0.85, end: 1),
+      duration: IdMotion.normal,
+      curve: IdMotion.curve,
       builder: (_, v, child) => Transform.scale(
         scale: v,
         child: Opacity(opacity: v.clamp(0, 1), child: child),

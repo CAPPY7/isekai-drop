@@ -1,6 +1,3 @@
-import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../../engine/platform_engine.dart' show ConnectionInfo;
@@ -15,7 +12,7 @@ class DesktopNavItem {
   final IconData selectedIcon;
 }
 
-/// Full-height docked left sidebar for macOS & Windows desktop layouts.
+/// Solid docked left sidebar for macOS, Windows, and Linux desktop layouts.
 class DesktopSidebar extends StatefulWidget {
   const DesktopSidebar({
     super.key,
@@ -57,105 +54,121 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final sidebarBg = dark ? IdColors.darkSidebar : IdColors.lightSidebar;
-    final border = IdGlass.border(Theme.of(context).brightness);
+    final b = Theme.of(context).brightness;
+    final sidebarBg = IdColors.sidebarFor(b);
+    final border = IdGlass.border(b);
 
     final (statusLabel, isOffline) = _compactStatus(_info);
-    final statusDot = isOffline
-        ? idStatus(context).warning
-        : IdColors.ready(Theme.of(context).brightness);
+    final statusDot = isOffline ? idStatus(context).warning : IdColors.ready(b);
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          key: const ValueKey('desktop-sidebar'),
-          width: IdLayout.sidebarWidth,
-          decoration: BoxDecoration(
-            color: sidebarBg,
-            border: Border(right: BorderSide(color: border, width: 0.5)),
-          ),
-          child: SafeArea(
-            right: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Top brand header + compact live network status
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
-                  child: Row(
-                    children: [
-                      const _MiniPortalIcon(size: 32),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      key: const ValueKey('desktop-sidebar'),
+      width: IdLayout.sidebarWidth,
+      decoration: BoxDecoration(
+        color: sidebarBg,
+        border: Border(right: BorderSide(color: border, width: 0.6)),
+      ),
+      child: SafeArea(
+        right: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                IdSpacing.md,
+                IdSpacing.lg,
+                IdSpacing.md,
+                IdSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(IdRadii.sm),
+                    child: Image.asset(
+                      'assets/icon/icon.png',
+                      width: 32,
+                      height: 32,
+                      errorBuilder: (_, _, _) => Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: IdColors.primaryFill,
+                          borderRadius: BorderRadius.circular(IdRadii.sm),
+                        ),
+                        child: const Icon(
+                          Icons.swap_horiz_rounded,
+                          size: 18,
+                          color: IdColors.primaryOnFill,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: IdSpacing.gap),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Isekai Drop',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              'Isekai Drop',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleSmall
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 15,
-                                  ),
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: statusDot,
+                                shape: BoxShape.circle,
+                              ),
                             ),
-                            const SizedBox(height: 2),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: statusDot,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    statusLabel,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(fontSize: 11.5),
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                statusLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                Divider(color: border, height: 1),
-                // Navigation list pinned right below the header
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < widget.items.length; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 2),
-                          child: _SidebarNavRow(
-                            item: widget.items[i],
-                            selected: i == widget.selectedIndex,
-                            onTap: () => widget.onSelected(i),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const Spacer(),
-              ],
+                ],
+              ),
             ),
-          ),
+            Divider(color: border, height: 1, thickness: 0.6),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                IdSpacing.sm,
+                IdSpacing.gap,
+                IdSpacing.sm,
+                0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < widget.items.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: IdSpacing.xs),
+                      child: _SidebarNavRow(
+                        item: widget.items[i],
+                        selected: i == widget.selectedIndex,
+                        onTap: () => widget.onSelected(i),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const Spacer(),
+          ],
         ),
       ),
     );
@@ -168,7 +181,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
         i.method.startsWith('Mobile data')) {
       return ('Offline', true);
     }
-    if (text.contains('hotspot')) return ('Hotspot', false);
+    if (text.contains('Hotspot')) return ('Hotspot', false);
     if (i.ethernet) return ('Ethernet', false);
     final band = wifiBandLabel(i.frequencyMhz);
     if (band != null) return ('Wi-Fi · $band', problem);
@@ -197,16 +210,16 @@ class _SidebarNavRowState extends State<_SidebarNavRow> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final b = Theme.of(context).brightness;
     final scheme = Theme.of(context).colorScheme;
-    final accent = dark ? IdColors.accentBlue : IdColors.linkLight;
+    final accent = IdColors.accentFor(b);
     final bg = widget.selected
-        ? accent.withValues(alpha: dark ? 0.16 : 0.11)
+        ? accent.withValues(alpha: b == Brightness.dark ? 0.18 : 0.12)
         : _hover
-        ? (dark ? const Color(0x0DFFFFFF) : const Color(0x0A0F0F12))
+        ? IdColors.hoverFor(b)
         : Colors.transparent;
     final fg = widget.selected
-        ? (dark ? IdColors.darkOnSurface : IdColors.linkLight)
+        ? (b == Brightness.dark ? IdColors.darkOnSurface : accent)
         : (_hover ? scheme.onSurface : scheme.onSurfaceVariant);
 
     return MouseRegion(
@@ -216,12 +229,13 @@ class _SidebarNavRowState extends State<_SidebarNavRow> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(IdRadii.sm),
           onTap: widget.onTap,
           child: AnimatedContainer(
             duration: IdMotion.fast,
+            curve: IdMotion.curve,
             height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: IdSpacing.gap),
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(IdRadii.sm),
@@ -230,17 +244,16 @@ class _SidebarNavRowState extends State<_SidebarNavRow> {
               children: [
                 Icon(
                   widget.selected ? widget.item.selectedIcon : widget.item.icon,
-                  size: 19,
+                  size: 20,
                   color: widget.selected ? accent : fg,
                 ),
-                const SizedBox(width: 11),
+                const SizedBox(width: IdSpacing.gap),
                 Expanded(
                   child: Text(
                     widget.item.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontWeight: widget.selected
                           ? FontWeight.w600
                           : FontWeight.w500,
@@ -255,65 +268,4 @@ class _SidebarNavRowState extends State<_SidebarNavRow> {
       ),
     );
   }
-}
-
-/// Crisp geometric portal-ring monogram mark matching the app icon.
-class _MiniPortalIcon extends StatelessWidget {
-  const _MiniPortalIcon({required this.size});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(size * 0.25),
-      ),
-      child: CustomPaint(painter: _PortalMarkPainter()),
-    );
-  }
-}
-
-class _PortalMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.shortestSide * 0.29;
-    final stroke = size.shortestSide * 0.072;
-    final whitePaint = Paint()
-      ..color = const Color(0xFFF5F5F7)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    // Two arcs leaving NE and SW gaps
-    final rect = Rect.fromCircle(center: c, radius: r);
-    canvas.drawArc(rect, 0.14, 1.80, false, whitePaint);
-    canvas.drawArc(rect, 2.78, 1.80, false, whitePaint);
-
-    // Diagonal NE arrow
-    final s = size.shortestSide;
-    final p1 = Offset(c.dx - s * 0.09, c.dy + s * 0.09);
-    final tip = Offset(c.dx + s * 0.19, c.dy - s * 0.19);
-    canvas.drawLine(p1, tip, whitePaint);
-    canvas.drawLine(tip, Offset(tip.dx - s * 0.16, tip.dy), whitePaint);
-    canvas.drawLine(tip, Offset(tip.dx, tip.dy + s * 0.16), whitePaint);
-
-    // Electric blue orbital dot at SW break
-    final dot = Offset(
-      c.dx - r * math.cos(math.pi / 4),
-      c.dy + r * math.sin(math.pi / 4),
-    );
-    canvas.drawCircle(
-      dot,
-      size.shortestSide * 0.055,
-      Paint()..color = IdColors.accentBlue,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

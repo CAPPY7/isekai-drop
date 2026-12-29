@@ -9,9 +9,10 @@ import '../../engine/transfer_engine.dart';
 import '../app_scope.dart';
 import '../qr_pairing.dart';
 import '../theme/design_tokens.dart';
+import 'common.dart';
 
 /// Opens the calm "Can't see your device?" sheet with QR pairing, network
-/// refresh, and "Share via Link" (local Wi-Fi HTTP download link + QR code).
+/// refresh, and "Share via link" (local Wi-Fi HTTP download link + QR code).
 Future<void> showCantSeeDeviceSheet(
   BuildContext context, {
   required List<SendSource> stagedFiles,
@@ -52,73 +53,87 @@ class _CantSeeDeviceSheet extends StatelessWidget {
     final engine = AppScope.of(context).engine;
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final accent = b == Brightness.dark
-        ? IdColors.accentBlue
-        : IdColors.linkLight;
 
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
-          IdSpacing.lg,
+          IdSpacing.md,
           0,
-          IdSpacing.lg,
+          IdSpacing.md,
           IdSpacing.lg,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Can\'t see your device?', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              'Make sure both devices are on the same Wi-Fi, or try another way to connect.',
-              style: theme.textTheme.bodySmall,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: IdSpacing.xs),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Can\'t see your device?',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: IdSpacing.xs),
+                  Text(
+                    'Keep both devices on the same Wi-Fi, or connect another way.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: IdSpacing.md),
-            if (canScanQr) ...[
-              _SheetActionTile(
-                icon: Icons.qr_code_scanner_rounded,
-                accent: accent,
-                title: 'Scan QR code',
-                subtitle: 'Point your camera at the other device',
-                onTap: () {
-                  Navigator.pop(context);
-                  unawaited(scanQrAndPair(context));
-                },
+            Material(
+              color: IdGlass.fill(b),
+              borderRadius: BorderRadius.circular(IdRadii.card),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (canScanQr) ...[
+                    _SheetActionTile(
+                      icon: Icons.qr_code_scanner_rounded,
+                      title: 'Scan QR code',
+                      subtitle: 'Scan the code on the other device',
+                      onTap: () {
+                        Navigator.pop(context);
+                        unawaited(scanQrAndPair(context));
+                      },
+                    ),
+                    const IdRowDivider(indent: 52),
+                  ],
+                  _SheetActionTile(
+                    icon: Icons.qr_code_2_rounded,
+                    title: 'Show QR code',
+                    subtitle: 'Let another device scan this one',
+                    onTap: () {
+                      Navigator.pop(context);
+                      unawaited(showMyQr(context));
+                    },
+                  ),
+                  const IdRowDivider(indent: 52),
+                  _SheetActionTile(
+                    key: const ValueKey('share-via-link-action'),
+                    icon: Icons.link_rounded,
+                    title: 'Share via link',
+                    subtitle: stagedFiles.isEmpty
+                        ? 'Send to any browser on this Wi-Fi'
+                        : 'Share ${formatCount(stagedFiles.length, 'file')} to any browser',
+                    onTap: () => unawaited(_openLinkShare(context)),
+                  ),
+                  const IdRowDivider(indent: 52),
+                  _SheetActionTile(
+                    icon: Icons.refresh_rounded,
+                    title: 'Search this network',
+                    subtitle: 'Look for nearby devices again',
+                    onTap: () {
+                      Navigator.pop(context);
+                      unawaited(engine.scanNetwork());
+                    },
+                  ),
+                ],
               ),
-              const SizedBox(height: IdSpacing.sm),
-            ],
-            _SheetActionTile(
-              icon: Icons.qr_code_2_rounded,
-              accent: accent,
-              title: 'Show QR code',
-              subtitle: 'Let another phone scan this device',
-              onTap: () {
-                Navigator.pop(context);
-                unawaited(showMyQr(context));
-              },
-            ),
-            const SizedBox(height: IdSpacing.sm),
-            _SheetActionTile(
-              key: const ValueKey('share-via-link-action'),
-              icon: Icons.link_rounded,
-              accent: accent,
-              title: 'Share via link',
-              subtitle: stagedFiles.isEmpty
-                  ? 'Pick files and send to any browser on Wi-Fi'
-                  : 'Send ${stagedFiles.length} selected ${stagedFiles.length == 1 ? 'file' : 'files'} to any browser',
-              onTap: () => unawaited(_openLinkShare(context)),
-            ),
-            const SizedBox(height: IdSpacing.sm),
-            _SheetActionTile(
-              icon: Icons.refresh_rounded,
-              accent: accent,
-              title: 'Search this network',
-              subtitle: 'Scan nearby Wi-Fi addresses again',
-              onTap: () {
-                Navigator.pop(context);
-                unawaited(engine.scanNetwork());
-              },
             ),
           ],
         ),
@@ -131,58 +146,52 @@ class _SheetActionTile extends StatelessWidget {
   const _SheetActionTile({
     super.key,
     required this.icon,
-    required this.accent,
     required this.title,
     required this.subtitle,
     required this.onTap,
   });
 
   final IconData icon;
-  final Color accent;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final b = Theme.of(context).brightness;
-    return Material(
-      color: IdGlass.inner(b),
-      borderRadius: BorderRadius.circular(IdRadii.card),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
+    final theme = Theme.of(context);
+    final accent = IdColors.accentFor(theme.brightness);
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: IdLayout.minTouchTarget),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: IdSpacing.md,
+            vertical: IdSpacing.gap,
+          ),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(IdRadii.sm),
-                ),
-                child: Icon(icon, color: accent, size: 20),
-              ),
-              const SizedBox(width: 12),
+              Icon(icon, color: accent, size: 22),
+              const SizedBox(width: IdSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: Theme.of(context).textTheme.bodyLarge
-                          ?.copyWith(fontWeight: FontWeight.w600),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                    Text(subtitle, style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, size: 20),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ],
           ),
         ),
@@ -245,37 +254,30 @@ Future<void> showLinkShareDialog(
                   style: Theme.of(c).textTheme.bodySmall,
                 ),
                 const SizedBox(height: IdSpacing.md),
-                Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.all(IdSpacing.sm),
-                  child: QrImageView(
-                    data: server.url,
-                    size: 200,
-                    semanticsLabel: 'Download link QR code',
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(IdRadii.sm),
+                  child: Container(
+                    color: Colors.white,
+                    padding: const EdgeInsets.all(IdSpacing.sm),
+                    child: QrImageView(
+                      data: server.url,
+                      size: 200,
+                      semanticsLabel: 'Download link QR code',
+                    ),
                   ),
                 ),
                 const SizedBox(height: IdSpacing.md),
                 SelectableText(
                   server.url,
                   textAlign: TextAlign.center,
-                  style: Theme.of(c).textTheme.bodySmall
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: Theme.of(c).textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
                 const SizedBox(height: IdSpacing.sm),
-                TextButton.icon(
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: server.url));
-                    if (c.mounted) {
-                      ScaffoldMessenger.maybeOf(c)?.showSnackBar(
-                        const SnackBar(content: Text('Link copied')),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: const Text('Copy link'),
-                ),
                 Text(
-                  'Link stops working as soon as you close this window.',
+                  'The link stops working when you close this dialog.',
                   textAlign: TextAlign.center,
                   style: Theme.of(c).textTheme.bodySmall,
                 ),
@@ -284,9 +286,19 @@ Future<void> showLinkShareDialog(
           ),
         ),
         actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Stop sharing'),
+          DialogActionRow(
+            secondaryLabel: 'Copy link',
+            onSecondary: () async {
+              await Clipboard.setData(ClipboardData(text: server.url));
+              if (c.mounted) {
+                ScaffoldMessenger.maybeOf(
+                  c,
+                )?.showSnackBar(const SnackBar(content: Text('Link copied')));
+              }
+            },
+            primaryLabel: 'Stop sharing',
+            onPrimary: () => Navigator.pop(c),
+            minHeight: IdLayout.minTouchTarget,
           ),
         ],
       ),

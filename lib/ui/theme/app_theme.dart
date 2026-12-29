@@ -4,7 +4,7 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'design_tokens.dart';
 
-/// Builds the calm studio-grade Dark and Light themes from design tokens.
+/// Builds the calm, neutral Light and Dark themes defined in `DESIGN.md`.
 class AppTheme {
   AppTheme._();
 
@@ -23,31 +23,27 @@ class AppTheme {
     final muted = dark
         ? IdColors.darkOnSurfaceMuted
         : IdColors.lightOnSurfaceMuted;
-    final accent = dark ? IdColors.accentDark : IdColors.accentLight;
-    // Slightly shifted text/link primary so every surface clears WCAG AA >= 4.5:1.
-    final primaryText = dark
-        ? const Color(0xFF4DA3FF)
-        : const Color(0xFF0066D6);
-    final onPrimary = dark ? IdColors.darkBackground : Colors.white;
+    final accent = IdColors.accentFor(brightness);
     final divider = IdGlass.border(brightness);
     final error = dark ? IdColors.danger : IdColors.lightDanger;
+    final onError = dark ? IdColors.darkBackground : IdColors.primaryOnFill;
 
     final scheme =
         ColorScheme.fromSeed(
-          seedColor: accent,
+          seedColor: IdColors.primaryFill,
           brightness: brightness,
         ).copyWith(
-          primary: primaryText,
-          onPrimary: onPrimary,
+          primary: accent,
+          onPrimary: dark ? IdColors.darkBackground : IdColors.primaryOnFill,
           secondary: accent,
-          onSecondary: Colors.white,
+          onSecondary: IdColors.primaryOnFill,
           surface: surface,
           onSurface: onSurface,
           onSurfaceVariant: muted,
           outline: divider,
           outlineVariant: divider,
           error: error,
-          onError: dark ? IdColors.darkBackground : Colors.white,
+          onError: onError,
         );
 
     final inputBorder = OutlineInputBorder(
@@ -60,10 +56,13 @@ class AppTheme {
       Color color, {
       FontWeight weight = FontWeight.w400,
       double? spacing,
+      double? height,
     }) => TextStyle(
+      fontFamily: IdFonts.body,
       fontSize: size,
       fontWeight: weight,
       letterSpacing: spacing,
+      height: height,
       color: color,
     );
 
@@ -71,9 +70,20 @@ class AppTheme {
       borderRadius: BorderRadius.circular(IdRadii.button),
     );
 
+    final overlay = SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: dark
+          ? Brightness.light
+          : Brightness.dark,
+    );
+
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      fontFamily: IdFonts.body,
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
       pageTransitionsTheme: const PageTransitionsTheme(
@@ -86,7 +96,7 @@ class AppTheme {
         },
       ),
       extensions: [dark ? IdStatusColors.dark : IdStatusColors.light],
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       dividerTheme: DividerThemeData(color: divider, thickness: 0.6, space: 1),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
@@ -94,15 +104,7 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-          statusBarBrightness: dark ? Brightness.dark : Brightness.light,
-          systemNavigationBarColor: Colors.transparent,
-          systemNavigationBarIconBrightness: dark
-              ? Brightness.light
-              : Brightness.dark,
-        ),
+        systemOverlayStyle: overlay,
         foregroundColor: onSurface,
         titleTextStyle: text(
           IdTypeSizes.title,
@@ -110,12 +112,12 @@ class AppTheme {
           weight: FontWeight.w600,
           spacing: -0.2,
         ),
-        iconTheme: IconThemeData(color: onSurface),
+        iconTheme: IconThemeData(color: onSurface, size: 22),
       ),
       cardTheme: CardThemeData(
         color: surface,
-        elevation: dark ? 0 : 1,
-        shadowColor: dark ? Colors.transparent : const Color(0x0D000000),
+        elevation: 0,
+        shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.only(bottom: IdSpacing.cardGap),
         shape: RoundedRectangleBorder(
@@ -125,10 +127,10 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: dark ? IdColors.darkSurfaceRaised : surface,
         surfaceTintColor: Colors.transparent,
-        elevation: dark ? 4 : 8,
-        shadowColor: const Color(0x28000000),
+        elevation: 6,
+        shadowColor: IdColors.floatingShadow,
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        constraints: const BoxConstraints(maxWidth: 440),
+        constraints: const BoxConstraints(maxWidth: 420),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(IdRadii.panel),
         ),
@@ -137,25 +139,35 @@ class AppTheme {
           onSurface,
           weight: FontWeight.w600,
         ),
-        contentTextStyle: text(IdTypeSizes.body, onSurface),
+        contentTextStyle: text(IdTypeSizes.body, onSurface, height: 1.45),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: dark ? IdColors.darkSurfaceRaised : surface,
         surfaceTintColor: Colors.transparent,
-        elevation: dark ? 4 : 8,
+        elevation: 6,
+        shadowColor: IdColors.floatingShadow,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(IdRadii.panel),
           ),
         ),
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: dark ? IdColors.darkSurfaceRaised : surface,
+        elevation: 4,
+        shadowColor: IdColors.floatingShadow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(IdRadii.sm),
+        ),
+        textStyle: text(IdTypeSizes.body, onSurface),
+      ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: dark
             ? IdColors.darkSurfaceRaised
-            : IdColors.darkSurface,
-        contentTextStyle: text(IdTypeSizes.body, Colors.white),
+            : IdColors.lightOnSurface,
+        contentTextStyle: text(IdTypeSizes.body, IdColors.primaryOnFill),
         behavior: SnackBarBehavior.floating,
-        elevation: 2,
+        elevation: 3,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(IdRadii.sm),
         ),
@@ -164,14 +176,14 @@ class AppTheme {
         displaySmall: text(
           IdTypeSizes.headline,
           onSurface,
-          weight: FontWeight.w700,
-          spacing: -0.4,
+          weight: FontWeight.w600,
+          spacing: -0.3,
         ),
         headlineSmall: text(
           IdTypeSizes.headline,
           onSurface,
-          weight: FontWeight.w700,
-          spacing: -0.4,
+          weight: FontWeight.w600,
+          spacing: -0.3,
         ),
         titleLarge: text(
           IdTypeSizes.title,
@@ -185,9 +197,9 @@ class AppTheme {
           weight: FontWeight.w600,
         ),
         titleSmall: text(IdTypeSizes.body, onSurface, weight: FontWeight.w600),
-        bodyLarge: text(IdTypeSizes.body, onSurface),
-        bodyMedium: text(IdTypeSizes.body, onSurface),
-        bodySmall: text(IdTypeSizes.caption, muted),
+        bodyLarge: text(IdTypeSizes.body, onSurface, height: 1.4),
+        bodyMedium: text(IdTypeSizes.body, onSurface, height: 1.4),
+        bodySmall: text(IdTypeSizes.caption, muted, height: 1.35),
         labelLarge: text(IdTypeSizes.body, onSurface, weight: FontWeight.w600),
         labelMedium: text(
           IdTypeSizes.caption,
@@ -203,21 +215,25 @@ class AppTheme {
             Size(48, IdLayout.minTouchTarget),
           ),
           padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           ),
           shape: WidgetStatePropertyAll(controlShape),
           foregroundColor: WidgetStateProperty.resolveWith((s) {
             if (s.contains(WidgetState.disabled)) return muted;
-            return Colors.white;
+            return IdColors.primaryOnFill;
           }),
           backgroundColor: WidgetStateProperty.resolveWith((s) {
             if (s.contains(WidgetState.disabled)) {
-              return muted.withValues(alpha: 0.20);
+              return muted.withValues(alpha: 0.18);
             }
-            return accent;
+            return IdColors.primaryFill;
           }),
           textStyle: WidgetStatePropertyAll(
-            text(IdTypeSizes.body, Colors.white, weight: FontWeight.w600),
+            text(
+              IdTypeSizes.body,
+              IdColors.primaryOnFill,
+              weight: FontWeight.w600,
+            ),
           ),
         ),
       ),
@@ -252,10 +268,10 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: innerSurface,
+        fillColor: dark ? IdColors.darkSurface : innerSurface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 14,
+          vertical: 12,
         ),
         hintStyle: text(IdTypeSizes.body, muted),
         labelStyle: text(IdTypeSizes.body, muted),
@@ -267,7 +283,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: innerSurface,
-        selectedColor: accent.withValues(alpha: 0.16),
+        selectedColor: accent.withValues(alpha: dark ? 0.22 : 0.12),
         disabledColor: innerSurface,
         side: BorderSide.none,
         shape: RoundedRectangleBorder(
@@ -289,7 +305,7 @@ class AppTheme {
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith((s) {
             if (s.contains(WidgetState.selected)) {
-              return accent.withValues(alpha: dark ? 0.28 : 0.14);
+              return accent.withValues(alpha: dark ? 0.22 : 0.12);
             }
             return innerSurface;
           }),
@@ -306,19 +322,19 @@ class AppTheme {
         ),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: const WidgetStatePropertyAll(Colors.white),
+        thumbColor: const WidgetStatePropertyAll(IdColors.primaryOnFill),
         trackColor: WidgetStateProperty.resolveWith((s) {
-          if (s.contains(WidgetState.selected)) return accent;
-          return dark ? const Color(0xFF3A3A3C) : const Color(0xFFD1D1D6);
+          if (s.contains(WidgetState.selected)) return IdColors.primaryFill;
+          return IdColors.switchOffFor(brightness);
         }),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((s) {
-          if (s.contains(WidgetState.selected)) return accent;
+          if (s.contains(WidgetState.selected)) return IdColors.primaryFill;
           return Colors.transparent;
         }),
-        checkColor: const WidgetStatePropertyAll(Colors.white),
+        checkColor: const WidgetStatePropertyAll(IdColors.primaryOnFill),
         side: BorderSide(color: muted, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
@@ -333,7 +349,7 @@ class AppTheme {
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         shadowColor: Colors.transparent,
-        indicatorColor: accent.withValues(alpha: dark ? 0.22 : 0.12),
+        indicatorColor: accent.withValues(alpha: dark ? 0.18 : 0.12),
         indicatorShape: const StadiumBorder(),
         iconTheme: WidgetStateProperty.resolveWith((s) {
           final selected = s.contains(WidgetState.selected);
@@ -360,16 +376,16 @@ class AppTheme {
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: dark ? IdColors.darkSurfaceRaised : IdColors.darkSurface,
+          color: dark ? IdColors.darkSurfaceRaised : IdColors.lightOnSurface,
           borderRadius: BorderRadius.circular(IdRadii.sm),
         ),
-        textStyle: text(IdTypeSizes.caption, Colors.white),
+        textStyle: text(IdTypeSizes.caption, IdColors.primaryOnFill),
       ),
     );
   }
 }
 
-/// Fade-forwards page transition, or none when animations are disabled.
+/// Calm fade-forwards transition that respects reduced motion.
 class IdPageTransitions extends PageTransitionsBuilder {
   const IdPageTransitions();
 

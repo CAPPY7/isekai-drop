@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../engine/transfer_engine.dart';
 import '../app_scope.dart';
 import '../file_actions.dart';
+import '../shell_nav.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
 
@@ -96,11 +97,17 @@ class HistoryScreen extends StatelessWidget {
               const SizedBox(height: IdSpacing.md),
             ],
             if (list.isEmpty)
-              // 0.11.0 (spec A1): one line, not a whole card.
-              const EmptyLine(
-                icon: Icons.history,
-                text: 'No transfers yet',
-                info: 'Finished transfers will be listed here.',
+              SectionCard(
+                child: StateMessage(
+                  icon: Icons.history_rounded,
+                  title: 'No transfers yet',
+                  message: 'Files you send or receive will appear here.',
+                  action: OutlinedButton.icon(
+                    onPressed: () => shellTabRequest.value = ShellTab.send,
+                    icon: const Icon(Icons.send_rounded, size: 18),
+                    label: const Text('Send a file'),
+                  ),
+                ),
               ),
             for (final t in list)
               GestureDetector(
@@ -133,7 +140,12 @@ class HistoryScreen extends StatelessWidget {
                               const SizedBox(width: IdSpacing.sm),
                               Text(
                                 formatTime(t.createdAt.toLocal()),
-                                style: Theme.of(context).textTheme.bodySmall,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                               ),
                             ],
                           )
@@ -153,7 +165,10 @@ class HistoryScreen extends StatelessWidget {
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                '${_outcome(t.outcome)} - ${formatCount(t.fileCount, 'file')}, ${formatBytes(t.totalBytes)}',
+                                '${_outcome(t.outcome)} · ${formatCount(t.fileCount, 'file')} · ${formatBytes(t.totalBytes)}',
+                                style: const TextStyle(
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
                               ),
                             ),
                           ],
@@ -239,23 +254,24 @@ class HistoryScreen extends StatelessWidget {
                 ),
               ),
             if (list.isNotEmpty && !isDesktop) ...[
-              const SizedBox(height: IdSpacing.sm),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: idStatus(context).danger,
-                  minimumSize: const Size.fromHeight(IdLayout.minTouchTarget),
+              const SizedBox(height: IdSpacing.xs),
+              Center(
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: idStatus(context).danger,
+                  ),
+                  onPressed: () async {
+                    if (await _ask(
+                      context,
+                      'Clear history?',
+                      'All entries will be removed. Your files are not deleted.',
+                    )) {
+                      await history.clear();
+                    }
+                  },
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  label: const Text('Clear history'),
                 ),
-                onPressed: () async {
-                  if (await _ask(
-                    context,
-                    'Clear history?',
-                    'All entries will be removed. Your files are not deleted.',
-                  )) {
-                    await history.clear();
-                  }
-                },
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Clear history'),
               ),
             ],
           ],

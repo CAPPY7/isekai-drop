@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../engine/transfer_engine.dart';
-import '../qr_pairing.dart';
 import '../theme/design_tokens.dart';
 import '../ui_env.dart';
 import 'common.dart';
 
-/// While no device is found, a calm searching line; after [hintAfter],
-/// a short hint with "Scan QR" / "Search again" actions.
+/// Calm single-surface empty state while searching for nearby devices.
+/// After [hintAfter], offers a quiet refresh action — no nested boxes and
+/// no duplicate QR buttons (those live in "Can't see your device?").
 class DiscoveryHint extends StatefulWidget {
   const DiscoveryHint({
     super.key,
@@ -56,86 +56,56 @@ class _DiscoveryHintState extends State<DiscoveryHint> {
   @override
   Widget build(BuildContext context) {
     final e = widget.engine;
+    final theme = Theme.of(context);
     final animate =
         UiEnv.of(context).animations &&
         !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     final line = EmptyLine(
-      leading: animate
+      leading: animate && (!_showHint || e.scanning)
           ? const SizedBox(
               width: 16,
               height: 16,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : Icon(
-              Icons.wifi_find_rounded,
+              Icons.devices_rounded,
               size: 18,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
       text: e.scanning
           ? 'Searching this network...'
-          : (e.discoveryError ?? 'Looking for nearby devices...'),
+          : (e.discoveryError ??
+                (_showHint
+                    ? 'No nearby devices found yet'
+                    : 'Looking for nearby devices...')),
     );
     if (!_showHint || e.scanning) return line;
-    final theme = Theme.of(context);
-    Widget step(int n, String t) => Padding(
-      padding: const EdgeInsets.only(top: IdSpacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 24,
-            child: Text('$n.', style: theme.textTheme.bodyMedium),
-          ),
-          Expanded(child: Text(t, style: theme.textTheme.bodyMedium)),
-        ],
-      ),
-    );
     return Column(
       key: const ValueKey('discovery-hint'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         line,
-        Container(
-          margin: const EdgeInsets.only(top: IdSpacing.xs),
-          padding: const EdgeInsets.all(IdSpacing.md),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(IdRadii.md),
+        Padding(
+          padding: const EdgeInsets.only(left: 26, top: IdSpacing.xs),
+          child: Text(
+            'Make sure both devices are on the same Wi-Fi and have Isekai Drop open.',
+            style: theme.textTheme.bodySmall,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Not showing up?', style: theme.textTheme.titleSmall),
-              step(1, 'Both devices are on the same Wi-Fi (or hotspot).'),
-              step(2, 'Isekai Drop is open on the other device.'),
-              step(3, 'Still nothing? Use its QR code.'),
-              const SizedBox(height: IdSpacing.sm),
-              Wrap(
-                spacing: IdSpacing.sm,
-                runSpacing: IdSpacing.sm,
-                children: [
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, IdLayout.minTouchTarget),
-                    ),
-                    onPressed: () =>
-                        canScanQr ? scanQrAndPair(context) : showMyQr(context),
-                    icon: Icon(
-                      canScanQr ? Icons.qr_code_scanner : Icons.qr_code_2,
-                    ),
-                    label: Text(canScanQr ? 'Scan QR' : 'Show my QR'),
-                  ),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, IdLayout.minTouchTarget),
-                    ),
-                    onPressed: _searchAgain,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Search again'),
-                  ),
-                ],
+        ),
+        const SizedBox(height: IdSpacing.sm),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 44),
+              padding: const EdgeInsets.symmetric(
+                horizontal: IdSpacing.md,
+                vertical: IdSpacing.sm,
               ),
-            ],
+            ),
+            onPressed: _searchAgain,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text('Search again'),
           ),
         ),
       ],

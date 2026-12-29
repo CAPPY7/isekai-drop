@@ -85,35 +85,25 @@ class _WifiBandLineState extends State<WifiBandLine> {
 (String, bool, IconData) networkStatus(ConnectionInfo i) {
   final m = i.method;
   if (m.startsWith('No network')) {
-    return (
-      'No network - connect to the same Wi-Fi as the other device',
-      true,
-      Icons.wifi_off,
-    );
+    return ('No network', true, Icons.wifi_off_rounded);
   }
   if (m.startsWith('Mobile data')) {
-    return (
-      'Mobile data only - connect to Wi-Fi to send',
-      true,
-      Icons.signal_cellular_alt,
-    );
+    return ('Mobile data only', true, Icons.signal_cellular_alt_rounded);
   }
-  if (i.ethernet) return ('Ethernet', false, Icons.settings_ethernet);
+  if (i.ethernet) return ('Ethernet', false, Icons.settings_ethernet_rounded);
   if (m.contains('hotspot')) {
-    return ('Sharing a hotspot', false, Icons.wifi_tethering);
+    return ('Hotspot', false, Icons.wifi_tethering_rounded);
   }
   final band = wifiBandLabel(i.frequencyMhz);
   if (band != null) {
     return isSlowWifiBand(i.frequencyMhz)
-        ? (
-            'Wi-Fi · 2.4 GHz - slower; use 5 GHz if you can',
-            true,
-            Icons.wifi_2_bar,
-          )
-        : ('Wi-Fi · $band', false, Icons.wifi);
+        ? ('Wi-Fi · 2.4 GHz', true, Icons.wifi_rounded)
+        : ('Wi-Fi · $band', false, Icons.wifi_rounded);
   }
-  if (m.startsWith('Wi-Fi network')) return ('On Wi-Fi', false, Icons.wifi);
-  return ('Connected to a network', false, Icons.lan_outlined);
+  if (m.startsWith('Wi-Fi network')) {
+    return ('Wi-Fi', false, Icons.wifi_rounded);
+  }
+  return ('Connected', false, Icons.lan_outlined);
 }
 
 class NetworkStatusLine extends StatefulWidget {
@@ -159,11 +149,11 @@ class _NetworkStatusLineState extends State<NetworkStatusLine> {
   Widget build(BuildContext context) {
     final i = _info;
     if (i == null) return const SizedBox.shrink();
-    final (text, problem, icon) = networkStatus(i);
+    final (text, problem, _) = networkStatus(i);
     final b = Theme.of(context).brightness;
     final color = problem
         ? idStatus(context).warning
-        : Theme.of(context).colorScheme.onSurface;
+        : Theme.of(context).colorScheme.onSurfaceVariant;
     final dot = problem ? idStatus(context).warning : IdColors.ready(b);
     return Semantics(
       container: true,
@@ -172,48 +162,34 @@ class _NetworkStatusLineState extends State<NetworkStatusLine> {
       child: Padding(
         key: const ValueKey('network-status'),
         padding: EdgeInsets.zero,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            return ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: box.maxWidth),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: IdGlass.fill(b),
-                  borderRadius: BorderRadius.circular(IdRadii.pill),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: dot,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: IdSpacing.sm),
-                    Icon(icon, size: 16, color: color),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        text,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: color,
-                          fontWeight: FontWeight.w500,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: IdSpacing.gap,
+            vertical: 6,
+          ),
+          decoration: BoxDecoration(
+            color: IdGlass.fill(b),
+            borderRadius: BorderRadius.circular(IdRadii.pill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
               ),
-            );
-          },
+              const SizedBox(width: 6),
+              Text(
+                text,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: color, fontWeight: FontWeight.w500),
+              ),
+            ],
+          ),
         ),
       ),
     );

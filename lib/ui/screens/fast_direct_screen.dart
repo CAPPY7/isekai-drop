@@ -407,9 +407,8 @@ class _FastDirectScreenState extends State<FastDirectScreen> {
           const SizedBox(height: IdSpacing.sm),
           Text(
             'Mobile hotspot is on${_win!.band != null ? ' (${_win!.band})' : ''}. '
-            'On the phone: scan this with Isekai Drop (Connect > Scan QR code) '
-            'or the camera / Wi-Fi settings. Then open Connect: this PC appears, '
-            'or scan its pairing QR code.',
+            'On the phone, tap "Can\'t see your device?" > Scan QR code '
+            'or use the camera / Wi-Fi settings, then return to Send.',
           ),
           const SizedBox(height: IdSpacing.sm),
           Center(
@@ -432,17 +431,15 @@ class _FastDirectScreenState extends State<FastDirectScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          'On the Android phone open Connect > Fast direct > Start fast link. '
+          'On the Android phone open Settings > Fast direct to start a fast link. '
           'Type the network name and password shown there (or paste the '
-          'Isekai Drop link text). This PC then joins it with the system '
-          'Wi-Fi tools. Your internet may be off while joined.',
+          'Isekai Drop link text). Your internet may be off while joined.',
         ),
         const SizedBox(height: IdSpacing.sm),
         TextField(
           controller: _paste,
           decoration: InputDecoration(
             labelText: 'Optional: paste isekaidrop:direct... or WIFI:...',
-            border: const OutlineInputBorder(),
             suffixIcon: IconButton(
               tooltip: 'Use pasted text',
               icon: const Icon(Icons.input),
@@ -456,17 +453,13 @@ class _FastDirectScreenState extends State<FastDirectScreen> {
           controller: _ssid,
           decoration: const InputDecoration(
             labelText: 'Network name (e.g. DIRECT-xy-IsekaiDrop)',
-            border: OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: IdSpacing.sm),
         TextField(
           controller: _pass,
           obscureText: true,
-          decoration: const InputDecoration(
-            labelText: 'Password',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'Password'),
           onSubmitted: (_) => _pcJoin(),
         ),
         const SizedBox(height: IdSpacing.sm),
@@ -500,11 +493,10 @@ class _FastDirectScreenState extends State<FastDirectScreen> {
   Widget _iphoneCard() => const SectionCard(
     title: 'Join an Android phone\'s fast link',
     child: Text(
-      '1. On the Android phone open Connect > Fast direct > Start fast link '
-      'and show the "PC / iPhone camera" code.\n'
+      '1. On the Android phone start a fast link and show the camera code.\n'
       '2. Scan it with the iPhone Camera app and tap Join.\n'
-      '3. Back in Isekai Drop tap Connect > Scan QR code and scan the '
-      '"Isekai Drop" code on the phone.',
+      '3. Back in Isekai Drop tap "Can\'t see your device?" > Scan QR code and scan the '
+      'Isekai Drop code on the phone.',
     ),
   );
 }
@@ -584,29 +576,45 @@ class _FastDirectSettingState extends State<FastDirectSetting> {
                   'The transfer screen shows which route was used.\n\n'
                   '${directPermissionExplanation()}',
               extra: needsPerm && perm == 'denied'
-                  ? FilledButton.tonal(
+                  ? FilledButton(
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, IdLayout.minTouchTarget),
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: IdSpacing.md,
+                        ),
                       ),
                       onPressed: _allow,
                       child: const Text('Allow'),
                     )
                   : null,
               wideControl: true,
-              control: DropdownButton<String>(
-                key: const ValueKey('route-mode'),
-                value: settings.routeMode,
-                items: [
-                  for (final m in SettingsController.routeModes)
-                    DropdownMenuItem(value: m, child: Text(_labels[m]!)),
-                ],
-                onChanged: (v) async {
-                  if (v == null) return;
-                  await settings.setRouteMode(v);
-                  if (v != SettingsController.routeRouter && perm == 'denied') {
-                    await _allow();
-                  }
-                },
+              control: Container(
+                padding: const EdgeInsets.symmetric(horizontal: IdSpacing.gap),
+                decoration: BoxDecoration(
+                  color: IdGlass.inner(Theme.of(context).brightness),
+                  borderRadius: BorderRadius.circular(IdRadii.sm),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    key: const ValueKey('route-mode'),
+                    value: settings.routeMode,
+                    borderRadius: BorderRadius.circular(IdRadii.sm),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w500),
+                    items: [
+                      for (final m in SettingsController.routeModes)
+                        DropdownMenuItem(value: m, child: Text(_labels[m]!)),
+                    ],
+                    onChanged: (v) async {
+                      if (v == null) return;
+                      await settings.setRouteMode(v);
+                      if (v != SettingsController.routeRouter &&
+                          perm == 'denied') {
+                        await _allow();
+                      }
+                    },
+                  ),
+                ),
               ),
             ),
             if (needsPerm && perm == 'denied' && _asked)

@@ -8,43 +8,23 @@ import '../widgets/common.dart';
 import 'about_screen.dart';
 import 'fast_direct_screen.dart';
 
-/// Clean everyday Settings: only 3 sections (General, Transfers, Help & About).
+/// Tidy grouped Settings following `DESIGN.md`: General, Transfers, Help & About.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.onTrusted});
 
-  /// Kept optional for callers; trusted device management lives in Devices.
   final VoidCallback? onTrusted;
 
   Future<void> _editName(BuildContext context) async {
     final settings = AppScope.of(context).settings;
-    final ctrl = TextEditingController(text: settings.deviceName);
-    final res = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Device name'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          maxLength: 40,
-          decoration: const InputDecoration(
-            labelText: 'Name shown to other devices',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, ctrl.text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+    final res = await showTextInputDialog(
+      context,
+      title: 'Device name',
+      initialValue: settings.deviceName,
+      hintText: 'Name shown to nearby devices',
+      primaryLabel: 'Save',
+      maxLength: 40,
     );
-    ctrl.dispose();
-    if (res != null) await settings.setDeviceName(res);
+    if (res != null && res.isNotEmpty) await settings.setDeviceName(res);
   }
 
   Future<void> _setAuto(BuildContext context, bool on) async {
@@ -55,17 +35,16 @@ class SettingsScreen extends StatelessWidget {
       builder: (c) => AlertDialog(
         title: const Text('Turn on auto-accept?'),
         content: const Text(
-          'Your trusted devices will be able to send files without asking '
-          'you first. You can turn this off at any time.',
+          'Trusted devices will be able to send files without asking first. '
+          'You can turn this off anytime.',
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Turn on'),
+          DialogActionRow(
+            secondaryLabel: 'Cancel',
+            onSecondary: () => Navigator.pop(c, false),
+            primaryLabel: 'Turn on',
+            onPrimary: () => Navigator.pop(c, true),
+            minHeight: IdLayout.minTouchTarget,
           ),
         ],
       ),
@@ -81,26 +60,14 @@ class SettingsScreen extends StatelessWidget {
       listenable: settings,
       builder: (context, _) {
         final theme = Theme.of(context);
-        Widget sectionHeading(String text) => Padding(
-          padding: const EdgeInsets.only(
-            top: IdSpacing.sm,
-            bottom: IdSpacing.sm,
-          ),
-          child: Text(
-            text,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        );
 
         final generalSection = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            sectionHeading('General'),
+            const IdSectionHeader('General'),
             SectionCard(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -109,43 +76,62 @@ class SettingsScreen extends StatelessWidget {
                     subtitle: Text(settings.deviceName),
                     trailing: const Icon(
                       Icons.edit_outlined,
+                      size: 20,
                       semanticLabel: 'Rename',
                     ),
                     onTap: () => _editName(context),
                   ),
+                  const IdRowDivider(),
                   SettingSwitch(
                     value: settings.visibleOnNetwork,
                     onChanged: (v) => settings.setVisibleOnNetwork(v),
                     title: 'Visible to nearby devices',
-                    summary: 'Others on your Wi-Fi can find this device',
-                    info:
-                        'Off: this device stops announcing itself nearby. '
-                        'Paired devices and QR/typed-address connections still work.',
+                    summary: 'Others on this Wi-Fi can find you',
                   ),
-                  const SizedBox(height: IdSpacing.sm),
-                  Text(
-                    'Theme',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
+                  const IdRowDivider(),
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: IdSpacing.xs,
+                      bottom: IdSpacing.sm,
+                    ),
+                    child: Text(
+                      'Appearance',
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: IdSpacing.sm),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                  SizedBox(
+                    width: double.infinity,
                     child: SegmentedButton<ThemeMode>(
                       showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(
                           value: ThemeMode.system,
-                          label: Text('System', softWrap: false),
+                          label: Text(
+                            'System',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         ButtonSegment(
                           value: ThemeMode.dark,
-                          label: Text('Dark', softWrap: false),
+                          label: Text(
+                            'Dark',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         ButtonSegment(
                           value: ThemeMode.light,
-                          label: Text('Light', softWrap: false),
+                          label: Text(
+                            'Light',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                       selected: {settings.themeMode},
@@ -161,7 +147,7 @@ class SettingsScreen extends StatelessWidget {
         final transfersSection = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            sectionHeading('Transfers'),
+            const IdSectionHeader('Transfers'),
             SectionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,26 +156,21 @@ class SettingsScreen extends StatelessWidget {
                     value: settings.autoReceiveVerified,
                     onChanged: (v) => _setAuto(context, v),
                     title: 'Auto-accept from trusted devices',
-                    summary: 'Off: you are asked every time (recommended)',
-                    info:
-                        'Off: you are asked every time (recommended). On: files sent from '
-                        'devices you previously trusted download automatically without asking. '
-                        'Blocked or changed-key devices are always refused.',
+                    summary: 'Skip the prompt for trusted devices',
                   ),
+                  const IdRowDivider(),
                   SettingSwitch(
                     value: settings.requireCodeCheck,
                     onChanged: (v) => settings.setRequireCodeCheck(v),
                     title: 'Require code check for new devices',
-                    summary: 'Off: accept new devices with one tap',
-                    info:
-                        'Off (default): first-time sends show a simple Decline / Accept prompt. '
-                        'On: both screens also display a 16-digit code to compare before accepting.',
+                    summary: 'Compare a 16-digit code first',
                   ),
-                  if (onTrusted != null)
+                  if (onTrusted != null) ...[
+                    const IdRowDivider(),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       minTileHeight: IdLayout.minTouchTarget,
-                      leading: const Icon(Icons.devices_outlined),
+                      leading: const Icon(Icons.devices_rounded, size: 22),
                       title: const Text('Trusted devices'),
                       subtitle: ListenableBuilder(
                         listenable: scope.engine,
@@ -199,23 +180,32 @@ class SettingsScreen extends StatelessWidget {
                               .length;
                           return Text(
                             count == 0
-                                ? 'No trusted devices yet'
+                                ? 'None yet'
                                 : formatCount(count, 'device'),
+                            style: const TextStyle(
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
                           );
                         },
                       ),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                      ),
                       onTap: onTrusted,
                     ),
+                  ],
                   if (scope.engine.canHostDirect) ...[
-                    const Divider(height: IdSpacing.lg),
+                    const IdRowDivider(),
                     const FastDirectSetting(),
                   ],
+                  const IdRowDivider(),
                   ListenableBuilder(
                     listenable: scope.engine,
                     builder: (context, _) => ListTile(
                       contentPadding: EdgeInsets.zero,
                       minTileHeight: IdLayout.minTouchTarget,
+                      leading: const Icon(Icons.folder_outlined, size: 22),
                       title: const Text('Save location'),
                       subtitle: Text(scope.engine.receiveLocationNote),
                     ),
@@ -229,35 +219,32 @@ class SettingsScreen extends StatelessWidget {
         final helpSection = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            sectionHeading('Help & About'),
+            const IdSectionHeader('Help & about'),
             SectionCard(
               child: Column(
                 children: [
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     minTileHeight: IdLayout.minTouchTarget,
-                    leading: const Icon(Icons.menu_book_outlined),
+                    leading: const Icon(Icons.help_outline_rounded, size: 22),
                     title: const Text('Help & guides'),
-                    subtitle: const Text(
-                      'Hotspot, permissions, troubleshooting',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
+                    subtitle: const Text('Hotspot and permissions'),
+                    trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const GuidesScreen(),
                       ),
                     ),
                   ),
+                  const IdRowDivider(),
                   ListTile(
                     key: const Key('settings-version'),
                     contentPadding: EdgeInsets.zero,
                     minTileHeight: IdLayout.minTouchTarget,
-                    leading: const Icon(Icons.info_outline),
+                    leading: const Icon(Icons.info_outline_rounded, size: 22),
                     title: const Text('About Isekai Drop'),
-                    subtitle: const Text(
-                      'Version $kAppVersion · open-source licences',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
+                    subtitle: const Text('Version $kAppVersion'),
+                    trailing: const Icon(Icons.chevron_right_rounded, size: 20),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const AboutScreen(),
@@ -270,10 +257,9 @@ class SettingsScreen extends StatelessWidget {
           ],
         );
 
-        final wideGrid = MediaQuery.sizeOf(context).width >= 1000;
+        final wideGrid = MediaQuery.sizeOf(context).width >= 960;
         return PageBody(
           title: 'Settings',
-          subtitle: 'Manage this device, transfers, and appearance.',
           children: wideGrid
               ? [
                   Row(
@@ -284,7 +270,7 @@ class SettingsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             generalSection,
-                            const SizedBox(height: IdSpacing.xs),
+                            const SizedBox(height: IdSpacing.sm),
                             helpSection,
                           ],
                         ),
@@ -294,7 +280,13 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   ),
                 ]
-              : [generalSection, transfersSection, helpSection],
+              : [
+                  generalSection,
+                  const SizedBox(height: IdSpacing.xs),
+                  transfersSection,
+                  const SizedBox(height: IdSpacing.xs),
+                  helpSection,
+                ],
         );
       },
     );

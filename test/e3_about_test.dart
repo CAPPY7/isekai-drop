@@ -53,10 +53,7 @@ void main() {
     await pump(t, () async => '27');
     expect(find.text('Version $kAppVersion'), findsOneWidget);
     expect(find.text('Build 27'), findsOneWidget);
-    expect(
-      find.textContaining(engine.myFingerprint),
-      findsNothing,
-    );
+    expect(find.textContaining(engine.myFingerprint), findsNothing);
     // Privacy scrub: zero GitHub links or update instructions inside the app.
     expect(find.textContaining('github'), findsNothing);
     expect(find.textContaining('GitHub'), findsNothing);
@@ -67,10 +64,7 @@ void main() {
     final lic = find.text('View licences');
     expect(lic, findsOneWidget);
     final size = t.getSize(
-      find.ancestor(
-        of: lic,
-        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-      ),
+      find.ancestor(of: lic, matching: find.byType(ListTile)),
     );
     expect(size.height, greaterThanOrEqualTo(48));
     await t.tap(lic);

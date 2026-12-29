@@ -153,9 +153,7 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    testWidgets('Home: "Looking for nearby devices..." is one row', (
-      t,
-    ) async {
+    testWidgets('Home: "Looking for nearby devices..." is one row', (t) async {
       _size(t, const Size(420, 2400));
       await _app(t, _empty);
       final home = find.ancestor(
@@ -167,18 +165,15 @@ void main() {
       expect(find.text('Saved trusted devices'), findsNothing);
     });
 
-    testWidgets('History empty is one line', (t) async {
+    testWidgets('History empty has a calm message and Send a file action', (
+      t,
+    ) async {
       _size(t, const Size(420, 2400));
       await _app(t, _empty);
       await openTab(t, 'History');
       await t.pumpAndSettle();
-      final f = find.ancestor(
-        of: find.text('No transfers yet'),
-        matching: find.byType(EmptyLine),
-      );
-      expect(f, findsOneWidget);
-      expect(t.getSize(f).height, lessThan(80));
-      expect(find.byTooltip('More about: No transfers yet'), findsOneWidget);
+      expect(find.text('No transfers yet'), findsOneWidget);
+      expect(find.text('Send a file'), findsOneWidget);
     });
   });
 

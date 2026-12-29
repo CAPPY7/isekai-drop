@@ -188,7 +188,7 @@ const guideLinux = Guide(
   platforms: ['linux'],
   sections: [
     GuideSection('Setup', [
-      'The device key is kept in your keyring (GNOME Keyring / KWallet via Secret Service). Without a keyring the app uses a private file and says so in Diagnostics.',
+      'The device key is kept in your keyring (GNOME Keyring / KWallet via Secret Service). Without a keyring the app uses a private file.',
       'If a firewall (ufw, firewalld) is on, allow TCP port 47820 and UDP port 47821 for your local network.',
       'iPhones do not see Linux PCs automatically: show this PC\'s QR code and scan it on the iPhone.',
     ]),
@@ -202,28 +202,22 @@ const guideFastDirect = Guide(
   icon: Icons.bolt,
   sections: [
     GuideSection('Android phone to Android phone', [
-      'On both phones keep Settings > Fast direct when possible on, and tap Allow once (Nearby devices, or Location on Android 12 and older - your location is not used).',
-      'Pair the phones once as usual. Then just send big files (64 MB or more): the phones make a direct link by themselves, 5 GHz when they allow it. The transfer card shows "Route: Fast direct".',
-      'No router at all? On one phone open Connect > Fast direct > Start fast link. On the other phone tap Connect > Scan QR code and scan the "Isekai Drop" code.',
+      'On both phones keep Settings > Fast direct on, and allow Nearby devices when asked.',
+      'Send large files (50 MB or more) and the phones use a direct link automatically when faster.',
     ]),
     GuideSection('Android phone to Windows, Mac or Linux PC', [
-      'On the phone open Connect > Fast direct > Start fast link.',
-      'On the PC open Connect > Fast direct, type the network name and password shown on the phone and click Join (the Mac can also scan the code). Or join that network from the PC\'s Wi-Fi menu.',
-      'The PC then pairs with the phone (tap Accept on the phone) or finds it under Connect.',
+      'Keep both devices on the same Wi-Fi or phone hotspot, open Isekai Drop on both, and tap the device to send.',
     ]),
     GuideSection('Android phone to iPhone', [
-      'On the phone open Connect > Fast direct > Start fast link and tap "PC / iPhone camera".',
-      'Scan that code with the iPhone Camera app and tap Join.',
-      'Open Isekai Drop on the iPhone, tap Connect > Scan QR code and scan the "Isekai Drop" code on the phone.',
+      'Connect both to the same Wi-Fi or hotspot, open Isekai Drop on both, or use Share via link for browser downloads.',
     ]),
-    GuideSection('Windows PC as the link', [
-      'On the PC open Connect > Fast direct > Start Windows hotspot (or Open Mobile hotspot settings and set Band to 5 GHz if offered).',
-      'On the phone scan the Wi-Fi code shown on the PC (Isekai Drop Connect > Scan QR code works too), then pair as usual.',
+    GuideSection('Windows PC as the hotspot', [
+      'Turn on Windows Mobile Hotspot (5 GHz if available) and join it from your phone.',
     ]),
   ],
   notes: [
     'While a phone or PC is on a fast link it may have no internet. Leaving the link (or the link stopping) brings the normal Wi-Fi back.',
-    'If the direct link cannot be made, Isekai Drop uses your router as before and Diagnostics shows why.',
+    'If the direct link cannot be made, Isekai Drop uses your router automatically.',
     'Speed depends on both devices\' Wi-Fi chips. A direct link only helps when the router is the slow part.',
   ],
 );
@@ -308,20 +302,19 @@ class GuideScreen extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CircleAvatar(
-                            radius: 13,
-                            backgroundColor: theme.brightness == Brightness.dark
-                                ? IdColors.accentBlue
-                                : IdColors.linkLight,
+                          SizedBox(
+                            width: 24,
                             child: Text(
-                              '${++n}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Colors.white,
+                              '${++n}.',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ),
-                          const SizedBox(width: IdSpacing.sm),
                           Expanded(child: Text(step)),
                         ],
                       ),

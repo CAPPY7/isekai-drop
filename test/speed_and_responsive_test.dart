@@ -155,9 +155,7 @@ void main() {
     ]) {
       final label = '${size.width.toInt()}x${size.height.toInt()}';
 
-      testWidgets('Send, History, Settings at $label', (
-        t,
-      ) async {
+      testWidgets('Send, History, Settings at $label', (t) async {
         t.view.physicalSize = size;
         t.view.devicePixelRatio = 1.0;
         addTearDown(t.view.reset);

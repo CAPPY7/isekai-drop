@@ -377,20 +377,23 @@ void main() {
   );
 
   group('receive settings', () {
-    test('auto-accept works for trusted devices and never for revoked', () async {
-      await pair(a, b);
-      b.auto = true;
-      final f = await rnd(src, 'v.bin', 2000);
-      final dev = a.engine.trustedDevices.single;
-      var j = await done(await a.engine.send(dev, [FileSendSource(f)]));
-      expect(j.state, JobState.completed);
-      expect(b.asked, isEmpty, reason: 'trusted + auto: not asked');
-      // Revoking A blocks it even with auto-accept ON.
-      await b.engine.revokeTrustedDevice(b.engine.trustedDevices.single.id);
-      j = await done(await a.engine.send(dev, [FileSendSource(f)]));
-      expect(j.state, JobState.failed);
-      expect(b.asked, isEmpty);
-    });
+    test(
+      'auto-accept works for trusted devices and never for revoked',
+      () async {
+        await pair(a, b);
+        b.auto = true;
+        final f = await rnd(src, 'v.bin', 2000);
+        final dev = a.engine.trustedDevices.single;
+        var j = await done(await a.engine.send(dev, [FileSendSource(f)]));
+        expect(j.state, JobState.completed);
+        expect(b.asked, isEmpty, reason: 'trusted + auto: not asked');
+        // Revoking A blocks it even with auto-accept ON.
+        await b.engine.revokeTrustedDevice(b.engine.trustedDevices.single.id);
+        j = await done(await a.engine.send(dev, [FileSendSource(f)]));
+        expect(j.state, JobState.failed);
+        expect(b.asked, isEmpty);
+      },
+    );
 
     test('receiving switched off declines with a clear message', () async {
       await pair(a, b);

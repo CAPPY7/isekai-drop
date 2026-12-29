@@ -16,15 +16,14 @@ const _slides = [
     'Phones and PCs. No account and no cloud.',
   ),
   _Slide(
-    Icons.wifi,
+    Icons.wifi_rounded,
     'Use the same Wi-Fi',
-    'Both devices on one network (or one shares a hotspot). The first '
-        'time, connect them once with a QR code.',
+    'Put both devices on the same Wi-Fi or hotspot. They find each other automatically.',
   ),
   _Slide(
     Icons.send_rounded,
-    'Pick files and send',
-    'Files go straight between your devices, encrypted and checked.',
+    'Tap to send',
+    'Pick files, photos, folders, or text and tap a nearby device. Everything stays encrypted.',
   ),
 ];
 

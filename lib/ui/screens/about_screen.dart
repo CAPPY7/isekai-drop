@@ -5,7 +5,7 @@ import '../diag_report.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/common.dart';
 
-/// Clean About screen: version and third-party licences only.
+/// Clean About screen: version and open-source licences only.
 /// Contains no external repository links or raw key dumps.
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key, this.buildNumber = currentBuildNumber});
@@ -20,58 +20,88 @@ class AboutScreen extends StatelessWidget {
       body: PageBody(
         children: [
           SectionCard(
-            title: 'Isekai Drop',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Version $kAppVersion',
-                  style: theme.textTheme.titleMedium,
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(IdRadii.sm),
+                      child: Image.asset(
+                        'assets/icon/icon.png',
+                        width: 44,
+                        height: 44,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: IdColors.primaryFill,
+                            borderRadius: BorderRadius.circular(IdRadii.sm),
+                          ),
+                          child: const Icon(
+                            Icons.swap_horiz_rounded,
+                            color: IdColors.primaryOnFill,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: IdSpacing.gap),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Isekai Drop',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          Text(
+                            'Version $kAppVersion',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: IdSpacing.md),
                 FutureBuilder<String?>(
                   future: buildNumber(),
                   builder: (context, snap) {
                     if (snap.connectionState != ConnectionState.done) {
-                      return const Text('Build: ...');
+                      return const SizedBox.shrink();
                     }
                     final b = snap.data;
                     return Text(
                       b == null || b.isEmpty ? 'Local build' : 'Build $b',
-                      style: theme.textTheme.bodySmall,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     );
                   },
                 ),
                 const SizedBox(height: IdSpacing.xs),
                 Text(
-                  'Private, direct encrypted file sharing between your devices.',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          SectionCard(
-            title: 'Open-source licences',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'View licences for the third-party Flutter and Dart packages '
-                  'included in this app.',
-                  style: theme.textTheme.bodySmall,
+                  'Private, encrypted file sharing directly between your devices.',
+                  style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: IdSpacing.sm),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, IdLayout.minTouchTarget),
-                  ),
-                  onPressed: () => showLicensePage(
+                const IdRowDivider(),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  minTileHeight: IdLayout.minTouchTarget,
+                  leading: const Icon(Icons.gavel_outlined, size: 22),
+                  title: const Text('View licences'),
+                  subtitle: const Text('Third-party packages used in this app'),
+                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                  onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Isekai Drop',
                     applicationVersion: kAppVersion,
                   ),
-                  icon: const Icon(Icons.gavel_outlined),
-                  label: const Text('View licences'),
                 ),
               ],
             ),

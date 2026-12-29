@@ -326,8 +326,9 @@ class _TransferScreenState extends State<TransferScreen> {
                 Text(
                   '$pct%',
                   key: const ValueKey('transfer-percent'),
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 Text(
@@ -335,6 +336,7 @@ class _TransferScreenState extends State<TransferScreen> {
                   key: const ValueKey('transfer-speed'),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -361,7 +363,9 @@ class _TransferScreenState extends State<TransferScreen> {
                 '${formatBytes(job.bytesDone)} of ${formatBytes(job.totalBytes)}'
                 '${leftText == null ? '' : ' · about $leftText left'}'
                 ' · ${job.filesDone} of ${job.fileCount} files verified',
-                style: theme.textTheme.bodySmall,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ],
           ),
@@ -396,39 +400,43 @@ class _TransferScreenState extends State<TransferScreen> {
             child: OutlinedButton(
               key: const ValueKey('transfer-pause'),
               style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 56),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, IdLayout.minTouchTarget),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
               onPressed: !job.canPause
                   ? null
                   : job.paused
                   ? job.resume
                   : job.pause,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(job.paused ? 'Resume' : 'Pause'),
+              child: Text(
+                job.paused ? 'Resume' : 'Pause',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ),
-          const SizedBox(width: IdSpacing.md),
+          const SizedBox(width: IdSpacing.gap),
           Expanded(
             child: OutlinedButton(
               key: const ValueKey('transfer-cancel'),
               style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 56),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, IdLayout.minTouchTarget),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 foregroundColor: status.danger,
-                side: BorderSide(color: status.danger),
               ),
               onPressed: () => _cancel(context),
-              child: const FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text('Cancel'),
+              child: const Text(
+                'Cancel',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ),
         ],
       ),
+      const SizedBox(height: IdSpacing.md),
       Text(
         'Keep Isekai Drop open on both devices until it finishes. '
         'Pause keeps the connection; closing the app stops the transfer.',
@@ -795,11 +803,8 @@ class _InfoChip extends StatelessWidget {
           vertical: IdSpacing.xs,
         ),
         decoration: BoxDecoration(
-          color: accent?.withValues(alpha: 0.10),
+          color: (accent ?? scheme.onSurface).withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(IdRadii.pill),
-          border: Border.all(
-            color: accent?.withValues(alpha: 0.35) ?? scheme.outline,
-          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

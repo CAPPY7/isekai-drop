@@ -131,44 +131,25 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _composeText() async {
-    final ctrl = TextEditingController(text: _pendingText ?? '');
-    final res = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Send text'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          minLines: 3,
-          maxLines: 7,
-          decoration: const InputDecoration(
-            hintText: 'Type or paste a message or link',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, ctrl.text),
-            child: const Text('Ready'),
-          ),
-        ],
-      ),
+    final res = await showTextInputDialog(
+      context,
+      title: 'Send text',
+      initialValue: _pendingText ?? '',
+      hintText: 'Type or paste a message or link',
+      primaryLabel: 'Ready',
+      minLines: 3,
+      maxLines: 7,
     );
-    ctrl.dispose();
     if (res == null || !mounted) return;
-    final clean = res.trim();
-    if (clean.isEmpty) return;
-    final problem = textBodyProblem(clean);
+    if (res.isEmpty) return;
+    final problem = textBodyProblem(res);
     if (problem != null) {
       setState(() => _error = explainTextError(problem));
       return;
     }
     setState(() {
       _files.clear();
-      _pendingText = clean;
+      _pendingText = res;
       _error = null;
     });
   }
@@ -330,10 +311,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: IdSpacing.md),
 
-              // Quick Pick Row: Files, Photos, Folder, Text, Paste
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
+              // Quick Pick Row: all 5 actions fit cleanly without clipping on phones
+              if (isDesktop)
+                Wrap(
+                  spacing: IdSpacing.sm,
+                  runSpacing: IdSpacing.sm,
                   children: [
                     _QuickPickButton(
                       key: const ValueKey('pick-files'),
@@ -341,30 +323,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       label: 'Files',
                       onTap: _picking ? null : () => unawaited(_pickFiles()),
                     ),
-                    const SizedBox(width: IdSpacing.sm),
                     _QuickPickButton(
                       key: const ValueKey('pick-photos'),
                       icon: Icons.photo_library_outlined,
                       label: 'Photos',
                       onTap: _picking ? null : () => unawaited(_pickFiles()),
                     ),
-                    if (canPickFolder) ...[
-                      const SizedBox(width: IdSpacing.sm),
+                    if (canPickFolder)
                       _QuickPickButton(
                         key: const ValueKey('pick-folder'),
                         icon: Icons.folder_outlined,
                         label: 'Folder',
                         onTap: _picking ? null : () => unawaited(_pickFolder()),
                       ),
-                    ],
-                    const SizedBox(width: IdSpacing.sm),
                     _QuickPickButton(
                       key: const ValueKey('pick-text'),
                       icon: Icons.short_text_rounded,
                       label: 'Text',
                       onTap: () => unawaited(_composeText()),
                     ),
-                    const SizedBox(width: IdSpacing.sm),
                     _QuickPickButton(
                       key: const ValueKey('pick-paste'),
                       icon: Icons.content_paste_rounded,
@@ -372,8 +349,60 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTap: () => unawaited(_pasteClipboard()),
                     ),
                   ],
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: _QuickPickTile(
+                        key: const ValueKey('pick-files'),
+                        icon: Icons.insert_drive_file_outlined,
+                        label: 'Files',
+                        onTap: _picking ? null : () => unawaited(_pickFiles()),
+                      ),
+                    ),
+                    const SizedBox(width: IdSpacing.sm),
+                    Expanded(
+                      child: _QuickPickTile(
+                        key: const ValueKey('pick-photos'),
+                        icon: Icons.photo_library_outlined,
+                        label: 'Photos',
+                        onTap: _picking ? null : () => unawaited(_pickFiles()),
+                      ),
+                    ),
+                    if (canPickFolder) ...[
+                      const SizedBox(width: IdSpacing.sm),
+                      Expanded(
+                        child: _QuickPickTile(
+                          key: const ValueKey('pick-folder'),
+                          icon: Icons.folder_outlined,
+                          label: 'Folder',
+                          onTap: _picking
+                              ? null
+                              : () => unawaited(_pickFolder()),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: IdSpacing.sm),
+                    Expanded(
+                      child: _QuickPickTile(
+                        key: const ValueKey('pick-text'),
+                        icon: Icons.short_text_rounded,
+                        label: 'Text',
+                        onTap: () => unawaited(_composeText()),
+                      ),
+                    ),
+                    const SizedBox(width: IdSpacing.sm),
+                    Expanded(
+                      child: _QuickPickTile(
+                        key: const ValueKey('pick-paste'),
+                        icon: Icons.content_paste_rounded,
+                        label: 'Paste',
+                        onTap: () => unawaited(_pasteClipboard()),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
 
               if (_error != null)
                 Padding(
@@ -406,7 +435,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               _pendingText != null
                                   ? 'Text ready to send'
                                   : '${formatCount(_files.length, 'file')} · ${formatBytes(_totalBytes)}',
-                              style: theme.textTheme.titleSmall,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
                           ),
                           TextButton(
@@ -472,13 +505,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: IdSpacing.lg),
 
               // Nearby devices section
-              Text(
-                'Nearby devices',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: IdSpacing.sm),
+              const IdSectionHeader('Nearby devices'),
 
               if (engine.nearby.isEmpty)
                 Container(
@@ -594,28 +621,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
               // Subtle recent finished jobs (session)
               if (recentJobs.isNotEmpty && activeJobs.isEmpty) ...[
-                const SizedBox(height: IdSpacing.lg),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Recent',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
+                const SizedBox(height: IdSpacing.md),
+                IdSectionHeader(
+                  'Recent',
+                  trailing: TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(0, 32),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      onPressed: engine.clearFinishedJobs,
-                      child: const Text('Clear'),
-                    ),
-                  ],
+                    onPressed: engine.clearFinishedJobs,
+                    child: const Text('Clear'),
+                  ),
                 ),
-                const SizedBox(height: IdSpacing.xs),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: IdSpacing.md,
@@ -747,6 +764,58 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickPickTile extends StatelessWidget {
+  const _QuickPickTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final accent = IdColors.accentFor(b);
+    return Material(
+      color: IdGlass.fill(b),
+      borderRadius: BorderRadius.circular(IdRadii.sm),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 62),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 20, color: accent),
+                const SizedBox(height: IdSpacing.xs),
+                Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
